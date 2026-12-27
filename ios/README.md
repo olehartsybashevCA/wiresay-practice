@@ -2,7 +2,7 @@
 
 A dummy app for testing Wiresay on iPhone: the twin of [`android/`](../android) for Android, with the same
 buttons. SwiftUI, iOS 17+, no dependencies. Data comes from dummyjson.com and httpbin.org, and from the app's
-own GraphQL server.
+own server: GraphQL and a WebSocket.
 
 ```bash
 ios/build.sh                          # build, install and launch on the booted simulator
@@ -33,15 +33,16 @@ is trusted. Plain HTTP is allowed on purpose (App Transport Security is off). Th
 | Card (no leak) | The same screen, fixed: it unsubscribes when closed | "Memory leak check" says no leak |
 | Where am I | Location on a map, with the address and speed | A place or a route set on the Location tab |
 | GraphQL orders, profile, buy | POST to one GraphQL address | Errors inside a 200 answer, a partial response: see [GraphQL](../android/README.md#graphql) |
+| Live order | A WebSocket that stays open | The app connects again after a break, no update lost or shown twice: see [Live order](../android/README.md#live-order-a-websocket) |
 
 With no network, on a timeout and on a certificate error, the app shows a clear message and a "Retry" button.
 
 `-action` takes `products`, `search`, `login`, `checkout`, `http`, `image`, `error500`, `slow`, `burst`, `log`,
-`card-leak`, `card`, `location`, `gql-orders`, `gql-profile` or `gql-buy`: handy for recording videos.
+`card-leak`, `card`, `location`, `gql-orders`, `gql-profile`, `gql-buy` or `live`: handy for recording videos.
 
 ## The same extras as on Android
 
-My orders (a screen without a backend, for stubs), the GraphQL buttons with their bugs, Mixpanel analytics with bugs to find against a tracking plan,
+My orders (a screen without a backend, for stubs), the GraphQL buttons with their bugs, the live order over a WebSocket with its five bugs, Mixpanel analytics with bugs to find against a tracking plan,
 Russian and German translations, deep links (`wiresay-practice://orders`, `wiresay-practice://product/5`; the former `phonescope-practice://` too),
 an order notification, and the dark mode and large font bugs work the same way as in the Android app: see
 [`android/README.md`](../android/README.md). The stubs file and the tracking plan are shared:

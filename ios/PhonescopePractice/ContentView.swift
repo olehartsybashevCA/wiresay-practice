@@ -17,6 +17,7 @@ struct PhonescopePracticeApp: App {
 enum Screen: Hashable {
     case card(leak: Bool)
     case location
+    case live
 }
 
 struct ContentView: View {
@@ -49,6 +50,7 @@ struct ContentView: View {
                         button("GraphQL orders", model.gqlOrders)
                         button("GraphQL profile", model.gqlProfile)
                         button("GraphQL buy", model.gqlBuy)
+                        button("Live order") { path.append(.live) }
                     }
                     .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
                     StatusBar(status: model.status, canRetry: model.canRetry, retry: model.retry)
@@ -67,6 +69,7 @@ struct ContentView: View {
                 switch screen {
                 case .card(let leak): CardView(leak: leak)
                 case .location: LocationView()
+                case .live: LiveView()
                 }
             }
             .task { autorun() }
@@ -106,6 +109,7 @@ struct ContentView: View {
         case "gql-orders": model.gqlOrders()
         case "gql-profile": model.gqlProfile()
         case "gql-buy": model.gqlBuy()
+        case "live": path.append(.live)
         default: log.error("Unknown -action \(args[i + 1], privacy: .public)")
         }
     }

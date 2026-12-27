@@ -8,7 +8,7 @@ android/build.sh --install  # build, install on the phone via adb and launch
 ```
 
 It trusts user certificates and allows http, so the proxy sees all traffic. Data comes
-from dummyjson.com and httpbin.org, and from the app's own GraphQL server.
+from dummyjson.com and httpbin.org, and from the app's own server: GraphQL and a WebSocket.
 
 | Button | What it sends | What to check |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ from dummyjson.com and httpbin.org, and from the app's own GraphQL server.
 | Card (no leak) | The same screen, fixed: it unsubscribes when closed | "Memory leak check" says no leak |
 | My orders | GET `https://api.demo-shop.test/v1/orders`, a backend that doesn't exist | Stubs: the screen works before the server does |
 | GraphQL orders, profile, buy | POST to one GraphQL address, see [GraphQL](#graphql) | Errors inside a 200 answer, a partial response |
+| Live order | A WebSocket that stays open, see [Live order](#live-order-a-websocket) | The app connects again after a break, and no update is lost or shown twice |
 | Long list | 500 rows that are slow to draw | Phone → smoothness: dropped frames while scrolling |
 | Slow start | Turns on 1.5 s of work before the first frame (restart the app) | Phone → launch time |
 
@@ -32,7 +33,7 @@ With no network, on a timeout and on a certificate error, the app shows a clear 
 
 A button can be pressed at launch, which is handy for recording videos, with the same names as the iPhone app's
 `-action`: `adb shell am start -n app.phonescope.practice/.MainActivity -e action products` (`products`, `search`,
-`login`, `checkout`, `http`, `image`, `error500`, `slow`, `burst`, `log`, `card-leak`, `card`, `orders`, `long-list`).
+`login`, `checkout`, `http`, `image`, `error500`, `slow`, `burst`, `log`, `card-leak`, `card`, `orders`, `long-list`, `live`).
 A product with `"stock": 0` from a stub or a check is marked "Out of stock".
 
 ## My orders: a screen without a backend
@@ -83,6 +84,41 @@ screen should. The other two don't, and four bugs are left in on purpose:
 `stubs/graphql.json` has stubs for `GetOrders` and `GetProfile`, each with several variants. They are switched off
 in the file, so importing them doesn't replace the server until you turn one on. `-e action` also takes
 `gql-orders`, `gql-profile` and `gql-buy`.
+
+## Live order: a WebSocket
+
+**Live order** opens a connection that stays open, `wss://practice.wiresay.com/live` (its code is in
+[`server/src/live.js`](../server/src/live.js)). The server sends an update every 3 seconds until the order is
+delivered, about a minute, then says goodbye with code 1000. The app sends a `ping` every 10 seconds, and
+**Send a note to the courier** sends one message the server confirms. **Follow again** starts over.
+
+In Wiresay the connection is one row, **WebSocket**, with every message under it. Select it, open
+**Break it on purpose** and start a check while the order is on its way. This needs Wiresay newer than 0.2.4.
+
+| Check | What Wiresay does | What a good app does |
+| --- | --- | --- |
+| Server is broken | Closes the connection as the server would, code 1011 | Says the connection is lost and connects again |
+| Session expired | Closes it with code 1008; a new connection gets 401 | Opens the login, does not knock again and again |
+| No internet | Cuts it without a goodbye; a new one does not open | Says it is offline, connects again when the check is off |
+| Server stays silent | Keeps it open and lets nothing from the server through | Notices the silence and says so |
+| Slow internet | Delays every message by 3–10 s | Shows messages in order, sends nothing twice |
+| Connection drops | Breaks it on a message now and then | Connects again and goes on from where it was |
+
+Five bugs are left in on purpose:
+
+- **Server is broken:** the screen still says "● Live", and no update ever comes. The app got the close with
+  code 1011 and did nothing.
+- **Server stays silent:** the same "● Live" for as long as you wait. The app sends its pings and never looks
+  whether a pong came back.
+- **No internet**, then switch the check off: the app connects again, which is right, and then shows the
+  earlier updates a second time. It says `"after": 0` in its `hello` instead of the number of the last update
+  it has: the message is in Wiresay.
+- **Slow internet**, then **Send a note to the courier:** the note goes twice, and "The courier got your note"
+  shows twice. The app waits 2 seconds for an answer and sends the note again as a new one.
+- **Session expired:** the app tries to connect every 2 seconds for ever instead of asking to log in. Each
+  try is a new row with 401 in Wiresay.
+
+`-e action live` opens the screen at launch.
 
 ## Analytics
 

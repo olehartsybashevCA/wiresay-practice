@@ -147,6 +147,7 @@ public final class MainActivity extends Activity {
         addButton(grid, tr("GraphQL orders"), this::gqlOrders);
         addButton(grid, tr("GraphQL profile"), this::gqlProfile);
         addButton(grid, tr("GraphQL buy"), this::gqlBuy);
+        addButton(grid, tr("Live order"), this::live);
         addButton(grid, tr("Long list"), this::longList);
         addButton(grid, tr(prefs.getBoolean("slow_start", false) ? "Slow start: on" : "Slow start: off"), this::toggleSlowStart);
         root.addView(grid);
@@ -227,6 +228,7 @@ public final class MainActivity extends Activity {
             case "gql-orders": gqlOrders(); break;
             case "gql-profile": gqlProfile(); break;
             case "gql-buy": gqlBuy(); break;
+            case "live": live(); break;
             case "long-list": longList(); break;
             default: Log.e(TAG, "Unknown action " + action);
         }
@@ -718,6 +720,11 @@ public final class MainActivity extends Activity {
     /** Opens a product card; go back and repeat to see memory grow (or not) in Wiresay's leak check. */
     private void details(boolean leak) {
         startActivity(new android.content.Intent(this, DetailsActivity.class).putExtra("leak", leak));
+    }
+
+    /** Opens an order followed live over a WebSocket. */
+    private void live() {
+        startActivity(new android.content.Intent(this, LiveActivity.class));
     }
 
     private void crash() {

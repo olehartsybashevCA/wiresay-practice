@@ -13,7 +13,7 @@ rm -rf "$out" && mkdir -p "$out/classes"
 
 "$tools/aapt2" compile --dir res -o "$out/res.zip"
 "$tools/aapt2" link -I "$platform/android.jar" --manifest AndroidManifest.xml \
-  --min-sdk-version 24 --target-sdk-version "$api" --version-code 3 --version-name 1.2 \
+  --min-sdk-version 24 --target-sdk-version "$api" --version-code 4 --version-name 1.3 \
   -o "$out/unsigned.apk" "$out/res.zip"
 javac -nowarn --release 11 -cp "$platform/android.jar" -d "$out/classes" $(find src -name '*.java')
 "$tools/d8" --release --min-api 24 --lib "$platform/android.jar" --output "$out" $(find "$out/classes" -name '*.class')

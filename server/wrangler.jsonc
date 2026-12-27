@@ -1,4 +1,4 @@
-// The Practice apps' GraphQL server at practice.wiresay.com/graphql. practice.phonescope.app stays for copies of 1.1.
+// The Practice apps' server at practice.wiresay.com: GraphQL at /graphql, a WebSocket at /live. practice.phonescope.app stays for copies of 1.1.
 // Publish from this folder: npm install && npx wrangler deploy
 {
   "name": "phonescope-practice",

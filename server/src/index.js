@@ -1,10 +1,12 @@
 // The GraphQL server of the Wiresay Practice apps: a small shop with orders, a profile and recommendations.
 //   POST /graphql   {"query": "...", "variables": {...}, "operationName": "..."}, or a list of those
 //   GET  /graphql?query=...&variables=...
+//   WebSocket /live  an order followed live: see live.js
 // It keeps nothing: every visitor sees the same orders, and a placed order is answered but not saved.
 // As GraphQL servers do, it reports failures inside a 200 answer, in "errors".
 
 import { buildSchema, GraphQLError, graphql } from "graphql";
+import { live } from "./live.js";
 
 const MAX_BODY = 100_000;
 const MAX_BATCH = 10;
@@ -111,6 +113,7 @@ const root = {
 const HELP = `Wiresay Practice: the GraphQL server of the practice apps.
 
 POST /graphql with {"query": "{ orders { id title status } }"}
+WebSocket /live: say {"type": "hello", "order": "1042", "after": 0} and the order's updates follow
 
 Apps and tasks: https://wiresay.com/learn/practice-app
 Source: https://github.com/olehartsybashevCA/wiresay-practice
@@ -145,11 +148,23 @@ function parse(text) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname !== "/graphql") {
+    if (url.pathname !== "/graphql" && url.pathname !== "/live") {
       return new Response(HELP, { status: url.pathname === "/" ? 200 : 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
     const ip = request.headers.get("CF-Connecting-IP") || "";
     if (env?.LIMIT && ip && !(await env.LIMIT.limit({ key: ip })).success) return problem("Too many requests, wait a minute", 429);
+
+    if (url.pathname === "/live") {
+      if ((request.headers.get("Upgrade") || "").toLowerCase() !== "websocket") {
+        return new Response("This is a WebSocket address: connect to wss://practice.wiresay.com/live\n", {
+          status: 426, headers: { "Content-Type": "text/plain; charset=utf-8", Upgrade: "websocket" },
+        });
+      }
+      const [app, ours] = Object.values(new WebSocketPair());
+      ours.accept();
+      live(ours);
+      return new Response(null, { status: 101, webSocket: app });
+    }
 
     if (request.method === "GET") {
       if (!url.searchParams.has("query")) return problem('Add ?query= with the GraphQL text, or send a POST', 400);
