@@ -16,7 +16,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 
-import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
@@ -132,10 +132,11 @@ final class LiveSocket {
         SSLSocket tls = (SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault()).createSocket(plain, host, port, true);
         socket = tls;
         tls.setSoTimeout(CONNECT_MS);
+        // The certificate must be for this server's name: a bare socket checks that only when asked to
+        SSLParameters rules = tls.getSSLParameters();
+        rules.setEndpointIdentificationAlgorithm("HTTPS");
+        tls.setSSLParameters(rules);
         tls.startHandshake();
-        if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, tls.getSession())) {
-            throw new IOException("The certificate is not for " + host);
-        }
         byte[] key = new byte[16];
         random.nextBytes(key);
         String path = uri.getRawPath() == null || uri.getRawPath().isEmpty() ? "/" : uri.getRawPath();
