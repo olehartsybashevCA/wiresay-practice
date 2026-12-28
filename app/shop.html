@@ -50,6 +50,9 @@
   /* bug left in on purpose: one line of a fixed height, so large letters and long German words are cut */
   .go { display: grid; place-content: center; width: 100%; height: 58px; border-radius: 18px; background: var(--ink); color: var(--page); font-weight: 600; font-size: 17px; white-space: nowrap; overflow: hidden; }
   .go.second { height: 44px; background: var(--soft); color: var(--ink); font-size: 15px; }
+  /* Two buttons side by side: the German ones are too long for half a row, and are cut */
+  #productfoot { grid-template-columns: 1fr 1fr; }
+  #productfoot .go { height: 58px; padding: 0 10px; }
   .go:active { opacity: .85; }
   .go:disabled { background: var(--soft); color: var(--mute); }
   .spin { width: 24px; height: 24px; border: 2.5px solid color-mix(in srgb, currentColor 35%, transparent); border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; }
@@ -279,6 +282,8 @@
     stack.pop();
     show(stack.at(-1), false);
     if (stack.at(-1) === "cart") recount();
+    // The goods are asked for again whenever the first screen comes back
+    if (stack.at(-1) === "home") list();
     return true;
   };
   const counted = () => {
@@ -678,7 +683,7 @@
   $("order").addEventListener("click", order);
   $("track").addEventListener("click", () => native("live"));
   $("follow").addEventListener("click", () => native("live"));
-  $("shopagain").addEventListener("click", () => ((stack.length = 1), show("home", false)));
+  $("shopagain").addEventListener("click", () => ((stack.length = 1), show("home", false), list()));
   $("signout").addEventListener("click", () => ((token = ""), keep("token", token), profile()));
 
   /** The phone says who it is: { lang, rtl, version, slowStart, cardFixed, fontScale, action, link } */

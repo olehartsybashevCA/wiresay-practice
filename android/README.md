@@ -170,7 +170,7 @@ Bugs left in on purpose, and what Wiresay shows for them:
   dark background.
 - **Large font:** in the cart the room for a row is fixed, so the buttons that change the quantity are cut off.
 - **App language:** Russian, Spanish and German; "My orders" is left in English in Russian, and the long
-  German words don't fit the buttons. Arabic and Hebrew mirror the layout (`supportsRtl`).
+  German words are cut off on the two buttons of a product. Arabic and Hebrew mirror the layout (`supportsRtl`).
 - **Deep links:** `wiresay-practice://orders` opens the orders, `wiresay-practice://product/481` a product. A product that
   does not exist (`product/0`) says so; a link without a number (`product/abc`) does nothing and says nothing, which is
   a bug; any other link says "Unknown link". The former `phonescope-practice://` links work too.
