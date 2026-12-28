@@ -20,7 +20,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Deep links: wiresay-practice://orders, wiresay-practice://product/5 (phonescope-practice:// works too, for older links) -->
+            <!-- Deep links: wiresay-practice://orders, wiresay-practice://product/481 (phonescope-practice:// works too, for older links) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -30,7 +30,7 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".DetailsActivity"
+            android:name=".LongListActivity"
             android:exported="false" />
         <activity
             android:name=".LiveActivity"

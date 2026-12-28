@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<!-- The shop of the Wiresay Practice apps: one page for Android and for an iPhone. The phone around it sends its requests,
+     keeps its memory and writes its log (android/, ios/); app/dev.mjs opens it in a browser. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+  :root { color-scheme: light dark; --page: #fbf9f6; --ink: #1d1b19; --mute: #7a736b; --line: #eae4db; --soft: #f3eee6; --bad: #f9e4de; --on-bad: #8f2f1d; --well: #e6ecdf; --on-well: #4d6a3a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #161412; --ink: #f4efe8; --mute: #a59c91; --line: #2e2a26; --soft: #24211d; --bad: #42201a; --on-bad: #ffb8a6; --well: #25301f; --on-well: #b5d39d; }
+    .pic, .hero, .banner img { filter: brightness(.88); }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; background: var(--page); color: var(--ink); overflow: hidden; font: 16px/1.4 Roboto, system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+  button, input { font: inherit; color: inherit; }
+  button { border: 0; background: none; padding: 0; }
+  .screen { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--page); visibility: hidden; opacity: 0; transform: translateX(28px); transition: opacity .22s, transform .28s cubic-bezier(.2, .8, .2, 1), visibility 0s .28s; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .screen.on { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+  .bar { flex: none; display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 20px; font-weight: 600; font-size: 17px; }
+  .bar button { position: relative; width: 44px; height: 44px; display: grid; place-content: center; margin: 0 -10px; }
+  .bar .tools { display: flex; gap: 14px; }
+  .bar svg, .search svg, .row svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .bag i { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ink); color: var(--page); font: 600 11px/18px Roboto, system-ui, sans-serif; }
+  .scroll { flex: 1; min-height: 0; overflow: auto; }
+  .scroll::-webkit-scrollbar { display: none; }
+  h1 { font-size: 30px; line-height: 1.12; letter-spacing: -.02em; margin: 4px 20px 16px; font-weight: 700; text-wrap: balance; }
+  h2 { font-size: 17px; margin: 26px 20px 8px; font-weight: 700; }
+  .banner { display: block; position: relative; width: calc(100% - 40px); margin: 0 20px 18px; border-radius: 18px; overflow: hidden; text-align: left; }
+  .banner img { display: block; width: 100%; height: 76px; object-fit: cover; }
+  .banner b { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 18px; font-weight: 600; color: #1d1b19; }
+  .search { display: flex; align-items: center; gap: 10px; height: 48px; margin: 0 20px 18px; padding: 0 16px; border-radius: 24px; background: var(--soft); color: var(--mute); }
+  .search svg { flex: none; width: 20px; height: 20px; }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); -webkit-user-select: text; user-select: text; }
+  .search button { width: 32px; height: 32px; margin-right: -8px; font-size: 22px; line-height: 1; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 12px; padding: 0 20px 24px; align-items: start; }
+  .card { text-align: left; display: block; min-width: 0; }
+  .pic { display: block; border-radius: 18px; aspect-ratio: 1 / 1.06; overflow: hidden; }
+  .pic svg, .hero svg { width: 100%; height: 100%; display: block; }
+  .card b, .card span { display: block; }
+  /* bug left in on purpose: the colour is written out, so in the dark theme the names are dark on dark */
+  .card b { font-weight: 600; margin-top: 10px; font-size: 15px; line-height: 1.25; color: #1d1b19; overflow-wrap: anywhere; }
+  .card span { color: var(--mute); font-size: 14px; margin-top: 2px; }
+  .hero { flex: 0 1 340px; min-height: 120px; margin: 0 20px; border-radius: 26px; overflow: hidden; }
+  .about { padding: 22px 20px 12px; }
+  .about h1 { margin: 0; font-size: 28px; overflow-wrap: anywhere; }
+  .about .price { font-size: 20px; font-weight: 500; margin: 6px 0 12px; }
+  .about p { margin: 0; color: var(--mute); }
+  .foot { flex: none; margin-top: auto; padding: 12px 20px 22px; display: grid; gap: 10px; }
+  /* bug left in on purpose: one line of a fixed height, so large letters and long German words are cut */
+  .go { display: grid; place-content: center; width: 100%; height: 58px; border-radius: 18px; background: var(--ink); color: var(--page); font-weight: 600; font-size: 17px; white-space: nowrap; overflow: hidden; }
+  .go.second { height: 44px; background: var(--soft); color: var(--ink); font-size: 15px; }
+  .go:active { opacity: .85; }
+  .go:disabled { background: var(--soft); color: var(--mute); }
+  .spin { width: 24px; height: 24px; border: 2.5px solid color-mix(in srgb, currentColor 35%, transparent); border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(1turn); } }
+  .state { display: grid; justify-items: center; gap: 6px; padding: 28px 28px 8px; text-align: center; color: var(--mute); }
+  .state[hidden], .trouble[hidden], [hidden] { display: none !important; }
+  .state b { color: var(--ink); font-size: 17px; }
+  .state .go { width: auto; height: 44px; padding: 0 22px; margin-top: 10px; font-size: 15px; }
+  .items { padding: 0 20px; }
+  .item { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .what { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
+  .item .pic { border-radius: 14px; aspect-ratio: 1; }
+  .item b { font-weight: 600; display: block; line-height: 1.25; overflow-wrap: anywhere; }
+  .item small { color: var(--mute); font-size: 14px; }
+  .qty { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+  .qty button { width: 32px; height: 32px; border-radius: 10px; background: var(--soft); font-size: 18px; line-height: 1; overflow: hidden; }
+  .qty span { min-width: 26px; text-align: center; font-variant-numeric: tabular-nums; }
+  .line { display: flex; justify-content: space-between; padding: 14px 0 0; color: var(--mute); }
+  .line.total { color: var(--ink); font-weight: 700; font-size: 20px; padding-top: 12px; }
+  .promo { display: flex; gap: 10px; align-items: center; margin-top: 18px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--soft); }
+  .promo input { flex: 1; min-width: 0; height: 40px; border: 0; outline: 0; background: none; text-transform: uppercase; -webkit-user-select: text; user-select: text; }
+  .promo button { height: 40px; padding: 0 16px; border-radius: 10px; background: var(--page); font-weight: 600; white-space: nowrap; }
+  .promo b { flex: 1; font-weight: 600; }
+  .note { margin: 8px 0 0; color: var(--on-bad); font-size: 14px; }
+  .trouble { flex: none; display: flex; gap: 14px; margin: 18px 20px 0; padding: 16px 18px; border-radius: 18px; background: var(--bad); color: var(--on-bad); }
+  .trouble svg { flex: none; width: 26px; height: 26px; margin-top: 1px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; }
+  .trouble b, .trouble span { display: block; }
+  .trouble b { font-size: 17px; font-weight: 700; }
+  .trouble span { margin-top: 2px; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+  .fields { display: grid; gap: 12px; padding: 0 20px; }
+  .fields label { display: grid; gap: 6px; color: var(--mute); font-size: 14px; }
+  .fields label, .fields .two { min-width: 0; }
+  .fields input { width: 100%; min-width: 0; height: 52px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--page); color: var(--ink); font-size: 17px; outline: 0; -webkit-user-select: text; user-select: text; }
+  .fields .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .rows { margin: 8px 20px 0; border-top: 1px solid var(--line); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--line); text-align: left; }
+  .row > span:first-child { min-width: 0; }
+  .row b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+  .row small { display: block; color: var(--mute); font-size: 14px; overflow-wrap: anywhere; }
+  .row svg { flex: none; width: 20px; height: 20px; color: var(--mute); }
+  .row em { flex: none; font-style: normal; color: var(--mute); }
+  .who { padding: 0 20px; }
+  .who b { display: block; font-size: 22px; font-weight: 700; }
+  .who span { color: var(--mute); }
+  .done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 40px 40px; }
+  .done i { display: grid; place-content: center; width: 92px; height: 92px; border-radius: 50%; background: var(--well); color: var(--on-well); margin-bottom: 26px; }
+  .done svg { width: 42px; height: 42px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .done h1 { margin: 0 0 10px; }
+  .done p { margin: 0; color: var(--mute); }
+  pre { margin: 12px 20px 0; padding: 12px 14px; border-radius: 12px; background: var(--soft); font: 13px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+  .toast { position: fixed; z-index: 5; left: 50%; max-width: calc(100% - 40px); width: max-content; translate: -50% 0; bottom: calc(150px + env(safe-area-inset-bottom)); padding: 9px 16px; border-radius: 20px; font-size: 14px; background: var(--ink); color: var(--page); text-align: center; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; }
+  .toast.on { opacity: 1; transform: none; }
+  @media (orientation: landscape) {
+    h1 { font-size: 22px; margin-bottom: 10px; }
+    .bar { height: 48px; }
+    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .hero { flex-basis: 140px; }
+  }
+</style>
+</head>
+<body>
+<div class="screen" id="home">
+  <div class="bar"><span>Demo Shop</span><span class="tools"><button data-go="profile" data-name="account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></button><button class="bag" data-go="cart" data-name="cart"><svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0"/></svg><i class="count" hidden></i></button></span></div>
+  <div class="scroll">
+    <button class="banner" id="banner" hidden><img id="bannerpic" alt=""><b id="bannertext"></b></button>
+    <h1 data-t="hello"></h1>
+    <form class="search" id="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="q" data-ph="search" enterkeyhint="search" autocomplete="off" autocapitalize="off"><button type="button" id="clear" data-name="clear" hidden>×</button></form>
+    <div class="state" id="homestate" hidden></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+<div class="screen" id="product">
+  <div class="bar"><button data-back data-name="back"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><button class="bag" data-go="cart" data-name="cart"><svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0"/></svg><i class="count" hidden></i></button></div>
+  <div class="scroll">
+    <div class="state" id="productstate" hidden></div>
+    <div id="productbody"><div class="hero" id="photo"></div><div class="about"><h1 id="name"></h1><div class="price" id="price"></div><p id="about"></p></div></div>
+  </div>
+  <div class="foot" id="productfoot"><button class="go" id="add"></button><button class="go second" id="buy" data-t="buy"></button></div>
+</div>
+<div class="screen" id="cart">
+  <div class="bar"><button data-back data-name="back"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><span></span></div>
+  <h1 data-t="cart"></h1>
+  <div class="scroll"><div class="state" id="cartstate" hidden></div><div class="items" id="items"></div></div>
+  <div class="foot" id="cartfoot"><button class="go" id="checkout" data-t="checkout"></button></div>
+</div>
+<div class="screen" id="pay">
+  <div class="bar"><button data-back data-name="back"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><span></span></div>
+  <h1 data-t="payment"></h1>
+  <div class="scroll">
+    <div class="fields">
+      <label><span data-t="card"></span><input id="cardno" inputmode="numeric" autocomplete="off" value="4242 4242 4242 4242"></label>
+      <div class="two"><label><span data-t="expires"></span><input id="expires" inputmode="numeric" autocomplete="off" value="12/30"></label><label><span>CVV</span><input id="cvv" inputmode="numeric" autocomplete="off" value="123"></label></div>
+    </div>
+    <div class="items"><div class="line total"><span data-t="total"></span><span id="paytotal"></span></div></div>
+    <div class="trouble" id="trouble" hidden><svg viewBox="0 0 24 24"><path d="M12 7.5v5.2M12 16.2v.1"/><circle cx="12" cy="12" r="9.2"/></svg><div><b></b><span></span></div></div>
+  </div>
+  <div class="foot"><button class="go" id="order" data-t="order"></button></div>
+</div>
+<div class="screen" id="placed">
+  <div class="done"><i><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i><h1 data-t="placed"></h1><p id="arrives"></p></div>
+  <div class="foot"><button class="go" id="track" data-t="track"></button><button class="go second" id="shopagain" data-t="more"></button></div>
+</div>
+<div class="screen" id="profile">
+  <div class="bar"><button data-back data-name="back"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><span></span></div>
+  <h1 data-t="account"></h1>
+  <div class="scroll">
+    <div class="state" id="mestate" hidden></div>
+    <form class="fields" id="login" hidden>
+      <p class="note" id="loginnote" hidden></p>
+      <label><span data-t="loginname"></span><input id="user" autocomplete="off" autocapitalize="off" value="tester"></label>
+      <label><span data-t="password"></span><input id="pass" type="password" autocomplete="off" value="practice-2026"></label>
+      <button class="go" data-t="signin"></button>
+    </form>
+    <div class="who" id="who" hidden><b id="whoname"></b><span id="whomail"></span><div id="points"></div></div>
+    <div class="rows">
+      <button class="row" data-go="orders"><span><b data-t="myorders"></b><small data-t="myordersnote"></small></span><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+      <button class="row" id="follow"><span><b data-t="track"></b><small data-t="tracknote"></small></span><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+    </div>
+    <h2 data-t="recent"></h2>
+    <div class="state" id="recentstate" hidden></div>
+    <div class="rows" id="recent"></div>
+    <div class="rows" style="margin-top: 26px">
+      <button class="row" data-go="tester"><span><b data-t="tester"></b><small data-t="testernote"></small></span><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+      <button class="row" id="signout" hidden><span><b data-t="signout"></b></span></button>
+    </div>
+    <div style="height: 28px"></div>
+  </div>
+</div>
+<div class="screen" id="orders">
+  <div class="bar"><button data-back data-name="back"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><span></span></div>
+  <h1 data-t="myorders"></h1>
+  <div class="scroll"><div class="state" id="ordersstate" hidden></div><div class="rows" id="orderlist"></div><pre id="ordershint" hidden></pre></div>
+</div>
+<div class="screen" id="tester">
+  <div class="bar"><button data-back data-name="back"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><span></span></div>
+  <h1 data-t="tester"></h1>
+  <div class="scroll">
+    <div class="rows">
+      <button class="row" data-do="burst"><span><b data-t="burst"></b><small data-t="burstnote"></small></span></button>
+      <button class="row" data-do="plain"><span><b data-t="plain"></b><small data-t="plainnote"></small></span></button>
+      <button class="row" data-do="log"><span><b data-t="logerror"></b><small data-t="logerrornote"></small></span></button>
+      <button class="row" data-do="crash"><span><b data-t="crash"></b><small data-t="crashnote"></small></span></button>
+      <button class="row" data-do="long"><span><b data-t="longlist"></b><small data-t="longlistnote"></small></span></button>
+      <button class="row" data-do="slow"><span><b data-t="slowstart"></b><small data-t="slowstartnote"></small></span><em id="slowstate"></em></button>
+      <button class="row" data-do="fixed"><span><b data-t="cardfixed"></b><small data-t="cardfixednote"></small></span><em id="fixedstate"></em></button>
+    </div>
+    <pre id="out" hidden></pre>
+    <div class="state"><span id="version"></span></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+  // "My orders" is left in English in Russian on purpose; the German words are long on purpose
+  const WORDS = {
+    en: { hello: "Quiet things for a warm home", search: "Search", clear: "Clear the search", cart: "Cart", account: "Account", back: "Back", add: "Add to cart", added: "Added to the cart", soldout: "Out of stock", buy: "Buy in one tap", checkout: "Checkout", payment: "Payment", card: "Card number", expires: "Expires", total: "Total", sum: "Items", discount: "Discount", order: "Pay", again: "Try again", placed: "Order placed", arrives: "Order {n} arrives tomorrow.", thanks: "Thank you! We’ll email you the details.", track: "Track the order", tracknote: "Order 1042, live", more: "Back to the shop", promo: "Promo code", apply: "Apply", nocode: "No such promo code", emptycart: "Your cart is empty", emptycartnote: "Add something from the shop", nogoods: "Nothing here yet", nothing: "Nothing found", failed: "Something went wrong", later: "Try again in a moment.", offline: "No connection", check: "Check the network and try again.", timeout: "The server takes too long", cert: "The connection is not secure", certnote: "The server’s certificate is not trusted.", unexpected: "Unexpected response", declined: "The card was declined", another: "Try another card.", noproduct: "No such product", retry: "Retry", loginname: "Login", password: "Password", signin: "Sign in", signout: "Sign out", wrong: "Wrong login or password", expired: "Your session has expired. Sign in again.", points: "{n} loyalty points", nopoints: "Couldn’t load your points: {why}", myorders: "My orders", myordersnote: "Every order you made", recent: "Recent orders", noorders: "No orders yet", noordersnote: "Your first order will show up here", recommended: "Recommended", ordersfailed: "Couldn’t load your orders ({n}), try again later", notready: "The orders server isn’t ready yet", notreadynote: "Add a stub for api.demo-shop.test in Wiresay", items: "{n} items", status: { new: "New", on_the_way: "On the way", delivered: "Delivered", cancelled: "Cancelled" }, tester: "Tester’s menu", testernote: "What a shop has no button for", burst: "10 requests at once", burstnote: "The list must not get mixed up", plain: "A request without encryption", plainnote: "http, with a session id in the address", logerror: "Write an error to the log", logerrornote: "A warning and an error", crash: "Crash the app", crashnote: "It closes at once", longlist: "A long catalogue", longlistnote: "500 rows that are slow to draw", slowstart: "Slow start", slowstartnote: "1.5 s of work before the first screen; restart the app", cardfixed: "The product card frees its memory", cardfixednote: "Off: every opened card keeps 4 MB", on: "On", off: "Off", logged: "Wrote a warning and an error to the log", unknown: "Unknown link: {url}", bannertext: "Free delivery this week" },
+    ru: { hello: "Спокойные вещи для тёплого дома", search: "Поиск", clear: "Очистить поиск", cart: "Корзина", account: "Профиль", back: "Назад", add: "В корзину", added: "Добавлено в корзину", soldout: "Нет в наличии", buy: "Купить в один клик", checkout: "К оплате", payment: "Оплата", card: "Номер карты", expires: "Срок", total: "Итого", sum: "Товары", discount: "Скидка", order: "Оплатить", again: "Повторить", placed: "Заказ оформлен", arrives: "Заказ {n} приедет завтра.", thanks: "Спасибо! Подробности пришлём на почту.", track: "Отследить заказ", tracknote: "Заказ 1042, вживую", more: "Вернуться в магазин", promo: "Промокод", apply: "Применить", nocode: "Такого промокода нет", emptycart: "В корзине пусто", emptycartnote: "Добавьте что-нибудь из магазина", nogoods: "Здесь пока ничего нет", nothing: "Ничего не нашлось", failed: "Что-то пошло не так", later: "Попробуйте ещё раз чуть позже.", offline: "Нет соединения", check: "Проверьте сеть и попробуйте ещё раз.", timeout: "Сервер отвечает слишком долго", cert: "Соединение не защищено", certnote: "Сертификату сервера нет доверия.", unexpected: "Неожиданный ответ", declined: "Карта отклонена", another: "Попробуйте другую карту.", noproduct: "Такого товара нет", retry: "Повторить", loginname: "Логин", password: "Пароль", signin: "Войти", signout: "Выйти", wrong: "Неверный логин или пароль", expired: "Сессия истекла. Войдите снова.", points: "Бонусных баллов: {n}", nopoints: "Не удалось загрузить баллы: {why}", myorders: "My orders", myordersnote: "Все ваши заказы", recent: "Недавние заказы", noorders: "Заказов пока нет", noordersnote: "Первый заказ появится здесь", recommended: "Рекомендуем", ordersfailed: "Не удалось загрузить заказы ({n}), попробуйте позже", notready: "Сервер заказов ещё не готов", notreadynote: "Добавьте заглушку для api.demo-shop.test в Wiresay", items: "{n} товаров", status: { new: "Новый", on_the_way: "В пути", delivered: "Доставлен", cancelled: "Отменён" }, tester: "Меню тестировщика", testernote: "То, для чего в магазине нет кнопки", burst: "10 запросов разом", burstnote: "Список не должен перепутаться", plain: "Запрос без шифрования", plainnote: "http, с номером сессии в адресе", logerror: "Записать ошибку в лог", logerrornote: "Предупреждение и ошибка", crash: "Уронить приложение", crashnote: "Закроется сразу", longlist: "Длинный каталог", longlistnote: "500 строк, которые медленно рисуются", slowstart: "Медленный запуск", slowstartnote: "1,5 с работы до первого экрана; перезапустите приложение", cardfixed: "Карточка товара освобождает память", cardfixednote: "Выкл.: каждая открытая карточка держит 4 МБ", on: "Вкл.", off: "Выкл.", logged: "В лог записаны предупреждение и ошибка", unknown: "Неизвестная ссылка: {url}", bannertext: "Бесплатная доставка на этой неделе" },
+    es: { hello: "Cosas tranquilas para un hogar cálido", search: "Buscar", clear: "Borrar la búsqueda", cart: "Carrito", account: "Cuenta", back: "Atrás", add: "Agregar al carrito", added: "Agregado al carrito", soldout: "Agotado", buy: "Comprar con un toque", checkout: "Ir a pagar", payment: "Pago", card: "Número de tarjeta", expires: "Vence", total: "Total", sum: "Artículos", discount: "Descuento", order: "Pagar", again: "Reintentar", placed: "Pedido realizado", arrives: "El pedido {n} llega mañana.", thanks: "¡Gracias! Te enviaremos los detalles por correo.", track: "Seguir el pedido", tracknote: "Pedido 1042, en vivo", more: "Volver a la tienda", promo: "Código promocional", apply: "Aplicar", nocode: "No existe ese código", emptycart: "Tu carrito está vacío", emptycartnote: "Agrega algo de la tienda", nogoods: "Aún no hay nada aquí", nothing: "No se encontró nada", failed: "Algo salió mal", later: "Vuelve a intentarlo en un momento.", offline: "Sin conexión", check: "Revisa la red y vuelve a intentarlo.", timeout: "El servidor tarda demasiado", cert: "La conexión no es segura", certnote: "El certificado del servidor no es de confianza.", unexpected: "Respuesta inesperada", declined: "La tarjeta fue rechazada", another: "Prueba con otra tarjeta.", noproduct: "No existe ese producto", retry: "Reintentar", loginname: "Usuario", password: "Contraseña", signin: "Iniciar sesión", signout: "Cerrar sesión", wrong: "Usuario o contraseña incorrectos", expired: "Tu sesión venció. Inicia sesión de nuevo.", points: "{n} puntos de lealtad", nopoints: "No se pudieron cargar tus puntos: {why}", myorders: "Mis pedidos", myordersnote: "Todos tus pedidos", recent: "Pedidos recientes", noorders: "Aún no hay pedidos", noordersnote: "Tu primer pedido aparecerá aquí", recommended: "Recomendado", ordersfailed: "No se pudieron cargar tus pedidos ({n}), inténtalo más tarde", notready: "El servidor de pedidos aún no está listo", notreadynote: "Agrega una simulación para api.demo-shop.test en Wiresay", items: "{n} artículos", status: { new: "Nuevo", on_the_way: "En camino", delivered: "Entregado", cancelled: "Cancelado" }, tester: "Menú del tester", testernote: "Para lo que una tienda no tiene botón", burst: "10 solicitudes a la vez", burstnote: "La lista no debe mezclarse", plain: "Una solicitud sin cifrado", plainnote: "http, con un id de sesión en la dirección", logerror: "Escribir un error en el registro", logerrornote: "Una advertencia y un error", crash: "Cerrar la app con un fallo", crashnote: "Se cierra enseguida", longlist: "Un catálogo largo", longlistnote: "500 filas que tardan en dibujarse", slowstart: "Inicio lento", slowstartnote: "1,5 s de trabajo antes de la primera pantalla; reinicia la app", cardfixed: "La ficha del producto libera su memoria", cardfixednote: "No: cada ficha abierta se queda con 4 MB", on: "Sí", off: "No", logged: "Se escribieron una advertencia y un error en el registro", unknown: "Enlace desconocido: {url}", bannertext: "Envío gratis esta semana" },
+    de: { hello: "Ruhige Dinge für ein warmes Zuhause", search: "Suchen", clear: "Suche löschen", cart: "Warenkorb", account: "Benutzerkonto", back: "Zurück", add: "In den Warenkorb legen", added: "Zum Warenkorb hinzugefügt", soldout: "Nicht vorrätig", buy: "Mit einem Fingertipp sofort kaufen", checkout: "Zur Kasse gehen und bezahlen", payment: "Bezahlung", card: "Kartennummer", expires: "Gültig bis", total: "Gesamtsumme", sum: "Artikel", discount: "Rabatt", order: "Zahlungspflichtig bestellen", again: "Erneut versuchen", placed: "Bestellung aufgegeben", arrives: "Bestellung {n} kommt morgen an.", thanks: "Vielen Dank! Die Einzelheiten schicken wir per E-Mail.", track: "Bestellung in Echtzeit verfolgen", tracknote: "Bestellung 1042, live", more: "Zurück zum Geschäft", promo: "Gutscheincode", apply: "Einlösen", nocode: "Diesen Gutscheincode gibt es nicht", emptycart: "Ihr Warenkorb ist leer", emptycartnote: "Legen Sie etwas aus dem Geschäft hinein", nogoods: "Hier gibt es noch nichts", nothing: "Nichts gefunden", failed: "Etwas ist schiefgegangen", later: "Versuchen Sie es gleich noch einmal.", offline: "Keine Verbindung", check: "Prüfen Sie das Netz und versuchen Sie es erneut.", timeout: "Der Server braucht zu lange", cert: "Die Verbindung ist nicht sicher", certnote: "Dem Zertifikat des Servers wird nicht vertraut.", unexpected: "Unerwartete Antwort", declined: "Die Karte wurde abgelehnt", another: "Versuchen Sie eine andere Karte.", noproduct: "Dieses Produkt gibt es nicht", retry: "Erneut versuchen", loginname: "Benutzername", password: "Passwort", signin: "Anmelden", signout: "Abmelden", wrong: "Benutzername oder Passwort falsch", expired: "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an.", points: "{n} Treuepunkte", nopoints: "Ihre Punkte konnten nicht geladen werden: {why}", myorders: "Meine Bestellungen", myordersnote: "Alle Ihre Bestellungen", recent: "Letzte Bestellungen", noorders: "Noch keine Bestellungen", noordersnote: "Ihre erste Bestellung erscheint hier", recommended: "Empfohlen", ordersfailed: "Ihre Bestellungen konnten nicht geladen werden ({n}), versuchen Sie es später", notready: "Der Bestellserver ist noch nicht bereit", notreadynote: "Legen Sie in Wiresay einen Stub für api.demo-shop.test an", items: "{n} Artikel", status: { new: "Neu", on_the_way: "Unterwegs", delivered: "Zugestellt", cancelled: "Storniert" }, tester: "Testermenü", testernote: "Wofür ein Geschäft keinen Knopf hat", burst: "10 Anfragen gleichzeitig", burstnote: "Die Liste darf nicht durcheinandergeraten", plain: "Eine unverschlüsselte Anfrage", plainnote: "http, mit einer Sitzungsnummer in der Adresse", logerror: "Einen Fehler ins Protokoll schreiben", logerrornote: "Eine Warnung und ein Fehler", crash: "Die App abstürzen lassen", crashnote: "Sie schließt sich sofort", longlist: "Ein langer Katalog", longlistnote: "500 Zeilen, die langsam gezeichnet werden", slowstart: "Langsamer Start", slowstartnote: "1,5 s Arbeit vor dem ersten Bildschirm; App neu starten", cardfixed: "Die Produktkarte gibt ihren Speicher frei", cardfixednote: "Aus: jede geöffnete Karte behält 4 MB", on: "Ein", off: "Aus", logged: "Eine Warnung und ein Fehler wurden ins Protokoll geschrieben", unknown: "Unbekannter Link: {url}", bannertext: "Diese Woche kostenlose Lieferung" },
+  };
+  const ART = {
+    481: ["#f1e6d6", '<ellipse cx="100" cy="176" rx="52" ry="6" fill="#d9c7ae" opacity=".55"/><path d="M48 98a52 52 0 0 1 104 0z" fill="#d59b3a"/><path d="M48 98a52 52 0 0 1 52-52v52z" fill="#e2ae54"/><rect x="97.5" y="98" width="5" height="66" fill="#2a2724"/><rect x="72" y="163" width="56" height="9" rx="4.5" fill="#2a2724"/><path d="M56 98h88l10 30H46z" fill="#fff" opacity=".22"/>'],
+    512: ["#e9e4dd", '<ellipse cx="96" cy="160" rx="50" ry="6" fill="#cdc4b7" opacity=".6"/><path d="M134 88h10a20 20 0 0 1 0 40h-10" fill="none" stroke="#b5a898" stroke-width="10"/><path d="M54 70h82v66a22 22 0 0 1-22 22H76a22 22 0 0 1-22-22z" fill="#cbbfb0"/><path d="M54 70h34v88H76a22 22 0 0 1-22-22z" fill="#d8cec1"/><path d="M54 104h82v32a22 22 0 0 1-22 22H76a22 22 0 0 1-22-22z" fill="#a4553c"/><ellipse cx="95" cy="70" rx="41" ry="7" fill="#efe8de"/><ellipse cx="95" cy="71" rx="34" ry="4.5" fill="#5a4334"/>'],
+    530: ["#dde3e8", '<ellipse cx="100" cy="176" rx="42" ry="6" fill="#bcc6ce" opacity=".7"/><path d="M100 76C98 50 84 34 72 24M101 76c4-28 14-40 30-50M100 76c0-22 2-36 4-52" stroke="#8c7a5e" stroke-width="2.4" fill="none" stroke-linecap="round"/><g fill="#c7a873"><ellipse cx="72" cy="24" rx="5" ry="10" transform="rotate(-32 72 24)"/><ellipse cx="131" cy="26" rx="5" ry="10" transform="rotate(38 131 26)"/><ellipse cx="104" cy="22" rx="5" ry="11"/></g><path d="M88 76h24c-2 18 22 34 22 62 0 24-14 36-34 36s-34-12-34-36c0-28 24-44 22-62z" fill="#5f7288"/><path d="M88 76h12v98c-20 0-34-12-34-36 0-28 24-44 22-62z" fill="#71859c"/>'],
+    547: ["#efe5dc", '<ellipse cx="100" cy="172" rx="58" ry="6" fill="#d8c8b8" opacity=".7"/><path d="M66 82 52 170h9l17-86zM134 82l14 88h-9l-17-86z" fill="#a9794c"/><path d="M95 84h10v80H95z" fill="#8f6440"/><path d="M62 128h76v7H62z" fill="#a9794c"/><ellipse cx="100" cy="78" rx="54" ry="13" fill="#c99864"/><ellipse cx="100" cy="74" rx="54" ry="13" fill="#dcb083"/>'],
+    563: ["#e8e6e1", '<rect x="98.6" y="0" width="2.8" height="68" fill="#2a2724"/><path d="M44 122a56 56 0 0 1 112 0z" fill="#2f2c29"/><path d="M44 122a56 56 0 0 1 56-56v56z" fill="#45413d"/><ellipse cx="100" cy="122" rx="56" ry="9" fill="#f0c873"/><path d="M50 128h100l22 58H28z" fill="#f4d894" opacity=".35"/>'],
+    570: ["#e6e9e3", '<circle cx="100" cy="98" r="60" fill="#b98a55"/><circle cx="100" cy="98" r="53" fill="#d6e0e4"/><path d="M66 128 124 52a53 53 0 0 1 18 14L88 150a53 53 0 0 1-22-22z" fill="#fff" opacity=".5"/>'],
+  };
+  const BASE = "https://practice.wiresay.com", API = `${BASE}/api/v2`, GRAPHQL = `${BASE}/graphql`;
+  // The screen is written, the server is not: this host does not exist, and a stub in Wiresay answers in its place
+  const ORDERS = "https://api.demo-shop.test/v1/orders";
+  const PLAIN = "http://httpbin.org/get?session_id=abc123&lang=en";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const kept = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+  const keep = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* a private page keeps nothing */ } };
+
+  // ---------- The phone: everything a page cannot do itself goes through it ----------
+  // Android gives window.phone, an iPhone a message handler, and without either the page asks the server it came from (app/dev.mjs)
+  const native = (name, ...args) => {
+    if (window.phone) return window.phone[name](...args);
+    if (window.webkit?.messageHandlers?.phone) return window.webkit.messageHandlers.phone.postMessage({ name, args });
+    return fetch("/__phone", { method: "POST", body: JSON.stringify({ name, args }) }).then((r) => r.text()).then((js) => js && (0, eval)(js));
+  };
+  const waiting = {};
+  let last = 0;
+  /** One request, sent by the phone itself so that it follows the phone's proxy. No answer at all comes back as status 0 and why */
+  const send = (method, url, body, { auth, binary, headers } = {}) => new Promise((ok) => {
+    const id = ++last;
+    waiting[id] = ok;
+    const all = { Accept: binary ? "image/png" : "application/json", ...(body && { "Content-Type": "application/json" }), ...(auth && token && { Authorization: `Bearer ${token}` }), ...headers };
+    native("send", id, method, url, JSON.stringify(all), body ? JSON.stringify(body) : "", !!binary);
+  });
+  window.answered = (id, status, text, ms) => {
+    const ok = waiting[id];
+    delete waiting[id];
+    let data;
+    try { data = JSON.parse(text); } catch { /* not JSON: a picture, a page of a proxy, nothing */ }
+    ok?.({ status, text, data, ms });
+  };
+  const track = (event, props = {}) => native("track", event, JSON.stringify(props));
+
+  // ---------- State ----------
+  let B = { lang: "en" }, L = "en", T = WORDS.en;
+  let cart = kept("cart", {}), promo = kept("promo", ""), token = kept("token", "");
+  const known = {}; // goods by their number, as the server last told of them
+  const stack = ["home"];
+  let due = null; // what the cart costs, as the server last counted it
+  const say = (key, values = {}) => T[key].replace(/\{(\w+)\}/g, (_, k) => values[k]);
+  const money = (v) => new Intl.NumberFormat({ en: "en-IE", ru: "ru-RU", es: "es-ES", de: "de-DE" }[L] ?? "en-IE", { style: "currency", currency: "EUR" }).format(v);
+  const art = (id) => {
+    const [ground, drawing] = ART[id] ?? ["#ece7df", '<rect x="58" y="66" width="84" height="84" rx="12" fill="#cfc6b8"/><path d="M58 96h84" stroke="#b9ae9d" stroke-width="6"/>'];
+    return `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><rect x="-60" y="-60" width="320" height="320" fill="${ground}"/>${drawing}</svg>`;
+  };
+  const good = (r) => r.status >= 200 && r.status < 300;
+
+  // ---------- Screens ----------
+  function show(id, forward = true) {
+    if (forward && stack.at(-1) !== id) stack.push(id);
+    document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id));
+    counted();
+  }
+  window.back = () => {
+    if (stack.length < 2) return false;
+    stack.pop();
+    show(stack.at(-1), false);
+    if (stack.at(-1) === "cart") recount();
+    return true;
+  };
+  const counted = () => {
+    const n = Object.values(cart).reduce((a, b) => a + b, 0);
+    document.querySelectorAll(".count").forEach((e) => ((e.hidden = !n), (e.textContent = n)));
+  };
+  let toasting;
+  function toast(text) {
+    $("toast").textContent = text;
+    $("toast").classList.add("on");
+    clearTimeout(toasting);
+    toasting = setTimeout(() => $("toast").classList.remove("on"), 2200);
+  }
+  /** What a place shows instead of its content: waiting, nothing, or what went wrong with a way to try again */
+  function state(id, kind, title = "", text = "", retry) {
+    const e = $(id);
+    e.hidden = !kind;
+    if (!kind) return;
+    e.innerHTML = kind === "busy" ? '<span class="spin"></span>' : `<b>${esc(title)}</b><span>${esc(text)}</span>${retry ? `<button class="go">${esc(T.retry)}</button>` : ""}`;
+    if (retry) e.querySelector("button").addEventListener("click", retry);
+  }
+  /** In words, what an answer that is no success means. No answer at all is the phone's network, not the shop */
+  function why(r) {
+    if (r.status === 0) return { offline: [T.offline, T.check], timeout: [T.timeout, T.later], certificate: [T.cert, T.certnote] }[r.text] ?? [T.offline, T.check];
+    if (r.status === 402) return [T.declined, T.another];
+    return [T.failed, `${T.later} (${r.status})`];
+  }
+  const failed = (id, r, retry) => state(id, "trouble", ...why(r), retry);
+
+  // ---------- Home: the goods and the search ----------
+  async function banner() {
+    const r = await send("GET", `${API}/banners`);
+    const b = r.data?.banners?.[0];
+    if (!good(r) || !b?.image) return;
+    const pic = await send("GET", BASE + b.image, null, { binary: true });
+    if (!good(pic)) return;
+    $("bannerpic").src = `data:image/png;base64,${pic.text}`;
+    $("bannertext").textContent = T.bannertext;
+    $("banner").hidden = false;
+  }
+  async function list() {
+    const q = $("q").value.trim();
+    $("clear").hidden = !q;
+    $("grid").innerHTML = "";
+    state("homestate", "busy");
+    const r = await send("GET", q ? `${API}/search?q=${encodeURIComponent(q)}&lang=${L}` : `${API}/products?lang=${L}`);
+    if (q !== $("q").value.trim()) return; // another search has started since
+    if (!good(r)) return failed("homestate", r, list);
+    const all = r.data?.products;
+    if (!Array.isArray(all)) return state("homestate", "trouble", T.unexpected, "", list);
+    for (const p of all) if (p && p.id != null) known[p.id] = p;
+    // bug left in on purpose: the plan names this event "search", in small letters
+    track(q ? "Search" : "product_list_viewed", q ? { query: q, found: all.length } : { count: all.length });
+    if (!all.length) return state("homestate", "empty", q ? T.nothing : T.nogoods);
+    state("homestate");
+    $("grid").innerHTML = all.map((p) => `<button class="card" data-id="${esc(p.id)}"><span class="pic">${art(p.id)}</span><b>${esc(p.title ?? "")}</b><span>${p.stock === 0 ? esc(T.soldout) : money(p.price)}</span></button>`).join("");
+  }
+
+  // ---------- A product ----------
+  let shown = null;
+  async function product(id) {
+    shown = id;
+    show("product");
+    // The card's photo is kept by the phone: see the tester's menu
+    native("card", !B.cardFixed);
+    const fill = (p) => {
+      $("photo").innerHTML = art(id);
+      $("name").textContent = p?.title ?? "";
+      $("price").textContent = p ? money(p.price) : "";
+      $("about").textContent = p?.description ?? "";
+      $("add").textContent = p?.stock === 0 ? T.soldout : T.add;
+      $("add").disabled = !p || p.stock === 0;
+      $("buy").disabled = !p || p.stock === 0;
+    };
+    $("productbody").hidden = $("productfoot").hidden = false;
+    state("productstate");
+    fill(known[id]);
+    const r = await send("GET", `${API}/products/${encodeURIComponent(id)}?lang=${L}`);
+    if (shown !== id) return;
+    if (good(r) && r.data && typeof r.data === "object") return fill((known[id] = { ...known[id], ...r.data }));
+    $("productbody").hidden = $("productfoot").hidden = true;
+    if (r.status === 404) state("productstate", "trouble", T.noproduct);
+    else failed("productstate", r, () => product(id));
+  }
+  function add() {
+    cart[shown] = (cart[shown] ?? 0) + 1;
+    keep("cart", cart);
+    counted();
+    // bug left in on purpose: the plan wants the price and the currency too
+    track("add_to_cart", { product_id: shown });
+    toast(T.added);
+  }
+  /** A mutation over GraphQL. Two bugs are left in on purpose, see the comments */
+  async function buy() {
+    const input = { productId: String(shown), quantity: "1" /* bug: the schema wants a number (Int!), this is text */, ...(promo && { promoCode: promo }) };
+    const r = await send("POST", GRAPHQL, {
+      operationName: "PlaceOrder",
+      query: "mutation PlaceOrder($input: PlaceOrderInput!) {\n  placeOrder(input: $input) {\n    order { id title status total }\n    pointsEarned\n  }\n}",
+      variables: { input },
+    });
+    if (!good(r)) return toast(why(r)[0]);
+    // bug left in on purpose: success is assumed, "errors" is never read
+    const order = r.data?.data?.placeOrder?.order;
+    done(order ? say("arrives", { n: order.id }) : T.thanks);
+  }
+  function done(text) {
+    $("arrives").textContent = text;
+    stack.length = 1;
+    show("placed");
+  }
+
+  // ---------- The cart ----------
+  const lines = () => Object.entries(cart).map(([id, n]) => ({ product_id: Number(id), quantity: n }));
+  async function recount() {
+    const mine = lines();
+    $("cartfoot").hidden = !mine.length;
+    if (!mine.length) return ($("items").innerHTML = ""), state("cartstate", "empty", T.emptycart, T.emptycartnote);
+    state("cartstate");
+    const draw = (count) => {
+      const rows = mine.map(({ product_id: id, quantity: n }) => {
+        const p = count?.items?.find((x) => x.product_id === id) ?? known[id];
+        return `<div class="item"><span class="pic">${art(id)}</span><div class="what"><div><b>${esc(p?.title ?? id)}</b><div class="qty"><button data-less="${id}">−</button><span>${n}</span><button data-more="${id}">+</button></div></div><span>${p ? money(p.price * n) : ""}</span></div></div>`;
+      });
+      const code = promo
+        ? `<div class="promo"><b>${esc(promo)}${count?.discount ? ` −${count.discount}%` : ""}</b><button id="nocode">×</button></div>`
+        : `<form class="promo" id="code"><input id="codetext" placeholder="${esc(T.promo)}" autocomplete="off" autocapitalize="characters"><button>${esc(T.apply)}</button></form><p class="note" id="codenote" hidden></p>`;
+      const sums = count ? `<div class="line"><span>${esc(T.sum)}</span><span>${money(count.subtotal)}</span></div><div class="line total"><span>${esc(T.total)}</span><span>${money(count.total)}</span></div>` : "";
+      $("items").innerHTML = rows.join("") + code + sums;
+    };
+    draw();
+    const r = await send("POST", `${API}/cart?lang=${L}`, { items: mine, ...(promo && { promo }) });
+    if (JSON.stringify(mine) !== JSON.stringify(lines())) return; // the cart has changed since
+    if (!good(r) || !r.data) return failed("cartstate", r, recount);
+    due = r.data.total;
+    draw(r.data);
+  }
+  function change(id, by) {
+    cart[id] = (cart[id] ?? 0) + by;
+    if (cart[id] < 1) delete cart[id];
+    keep("cart", cart);
+    counted();
+    recount();
+  }
+  async function code() {
+    const text = $("codetext").value.trim().toUpperCase();
+    if (!text) return;
+    const r = await send("POST", `${API}/promo`, { code: text });
+    if (good(r)) return (promo = text), keep("promo", promo), recount();
+    $("codenote").textContent = r.status === 422 ? T.nocode : why(r)[0];
+    $("codenote").hidden = false;
+  }
+
+  // ---------- Payment ----------
+  function pay() {
+    show("pay");
+    $("trouble").hidden = true;
+    $("order").textContent = T.order;
+    $("paytotal").textContent = due == null ? "" : money(due);
+  }
+  async function order() {
+    const button = $("order");
+    if (button.querySelector(".spin")) return;
+    $("trouble").hidden = true;
+    button.innerHTML = '<span class="spin"></span>';
+    const r = await send("POST", `${API}/orders`, {
+      items: lines(), ...(promo && { promo }), delivery: "courier",
+      payment: { card: $("cardno").value, expires: $("expires").value, cvv: $("cvv").value },
+      api_key: "sk_test_demo_51HxYzDummyKey",
+    }, { auth: true });
+    button.textContent = T.order;
+    if (!good(r)) {
+      const [title, text] = why(r);
+      button.textContent = T.again;
+      $("trouble").querySelector("b").textContent = title;
+      $("trouble").querySelector("span").textContent = text;
+      return void ($("trouble").hidden = false);
+    }
+    // bug left in on purpose: a typo in the event's name, the plan has "purchase"
+    track("purchse", { order_id: r.data?.order_id, revenue: r.data?.total, currency: "EUR" });
+    cart = {};
+    promo = "";
+    keep("cart", cart);
+    keep("promo", promo);
+    done(say("arrives", { n: r.data?.order_id ?? "" }));
+  }
+
+  // ---------- The account ----------
+  function asked(note = "") {
+    $("who").hidden = $("signout").hidden = true;
+    $("login").hidden = false;
+    $("loginnote").textContent = note;
+    $("loginnote").hidden = !note;
+    state("mestate");
+  }
+  async function profile() {
+    show("profile");
+    recent();
+    if (!token) return asked();
+    $("login").hidden = true;
+    state("mestate", "busy");
+    const r = await send("GET", `${API}/me`, null, { auth: true });
+    // The session is over: the login opens, and nothing else is lost, the cart stays as it was
+    if (r.status === 401) return (token = ""), keep("token", token), asked(T.expired);
+    if (!good(r) || !r.data) return failed("mestate", r, profile);
+    state("mestate");
+    $("whoname").textContent = r.data.name ?? "";
+    $("whomail").textContent = r.data.email ?? "";
+    $("who").hidden = $("signout").hidden = false;
+    points();
+  }
+  async function login() {
+    state("mestate", "busy");
+    const r = await send("POST", `${API}/auth/login`, { login: $("user").value, password: $("pass").value });
+    state("mestate");
+    if (r.status === 401) return asked(T.wrong);
+    if (!good(r) || !r.data?.token) return asked(why(r)[0]);
+    token = r.data.token;
+    keep("token", token);
+    track("login", { method: "password" });
+    profile();
+  }
+  const graphql = (operationName, query, variables = {}) => send("POST", GRAPHQL, { operationName, query, variables }, { auth: true });
+  /** The points read "errors" the way every GraphQL screen should: compare them with the orders below */
+  async function points() {
+    $("points").textContent = "";
+    const r = await graphql("GetProfile", "query GetProfile {\n  me { id name email loyaltyPoints }\n}");
+    if (!good(r)) return void ($("points").textContent = say("nopoints", { why: why(r)[0] }));
+    const error = r.data?.errors?.[0];
+    if (error?.extensions?.code === "UNAUTHENTICATED") return (token = ""), keep("token", token), asked(T.expired);
+    if (error || !r.data?.data?.me) return void ($("points").textContent = say("nopoints", { why: error?.message ?? T.unexpected }));
+    $("points").textContent = say("points", { n: r.data.data.me.loyaltyPoints ?? 0 });
+  }
+  /** One order as a row. GraphQL writes a status in capitals (ON_THE_WAY), the REST stub in small letters */
+  function row(o) {
+    // bug left in on purpose: a status the app does not know is shown as the server wrote it
+    const status = T.status[String(o.status ?? "").toLowerCase()] ?? o.status ?? "?";
+    // bug left in on purpose: "1 items"
+    return `<div class="row"><span><b>#${esc(o.id)} · ${esc(status)} · ${money(o.total)}</b><small>${esc(o.title ?? "")} · ${esc(say("items", { n: o.items }))}${o.eta ? ` · ${esc(o.eta)}` : ""}</small></span></div>`;
+  }
+  /** Orders and recommendations in one request. Two bugs are left in on purpose, see the comments */
+  async function recent() {
+    $("recent").innerHTML = "";
+    state("recentstate", "busy");
+    const r = await graphql("GetOrders", "query GetOrders($first: Int!) {\n  orders(first: $first) { id title status total items eta }\n  recommendations { id title price }\n}", { first: 20 });
+    if (!good(r)) return failed("recentstate", r, recent);
+    try {
+      const rows = [];
+      // bug left in on purpose: "errors" is never read, so a failed request looks like "no orders"
+      const data = r.data.data;
+      if (data) {
+        for (const o of data.orders) rows.push(row(o));
+        // bug left in on purpose: the schema lets recommendations be null, and then this line throws
+        // and the orders that did arrive are not shown either
+        for (const p of data.recommendations) rows.push(`<div class="row"><span><b>${esc(T.recommended)}: ${esc(p.title)}</b><small>${money(p.price)}</small></span></div>`);
+      }
+      if (!rows.length) return state("recentstate", "empty", T.noorders, T.noordersnote);
+      state("recentstate");
+      $("recent").innerHTML = rows.join("");
+    } catch (e) {
+      native("log", "e", `Bad orders response: ${e}`);
+      state("recentstate", "trouble", T.unexpected, "", recent);
+    }
+  }
+
+  // ---------- My orders: a screen without a server ----------
+  async function orders() {
+    show("orders");
+    $("orderlist").innerHTML = "";
+    $("ordershint").hidden = true;
+    state("ordersstate", "busy");
+    const r = await send("GET", ORDERS);
+    if (r.status === 0 && r.text === "host") {
+      state("ordersstate", "trouble", T.notready, T.notreadynote, orders);
+      $("ordershint").textContent = `GET ${ORDERS}\n\nThe host doesn't exist. Wiresay → Stubs → Import → stubs/orders.json from github.com/olehartsybashevCA/wiresay-practice, or create a stub for this address.`;
+      return void ($("ordershint").hidden = false);
+    }
+    if (r.status === 0) return failed("ordersstate", r, orders);
+    if (r.status >= 400) return state("ordersstate", "trouble", say("ordersfailed", { n: r.status }), "", orders);
+    try {
+      const all = r.data.orders;
+      const rows = all.map(row);
+      const coming = all.find((o) => o.status === "on_the_way");
+      if (coming) native("notify", Number(coming.id) || 0);
+      track("orders_viewed", { count: rows.length });
+      if (!rows.length) return state("ordersstate", "empty", T.noorders, T.noordersnote);
+      state("ordersstate");
+      $("orderlist").innerHTML = rows.join("");
+    } catch (e) {
+      native("log", "e", `Bad orders response: ${e}`);
+      state("ordersstate", "trouble", T.unexpected, String(e.message ?? e), orders);
+    }
+  }
+
+  // ---------- The tester's menu ----------
+  function switches() {
+    $("slowstate").textContent = B.slowStart ? T.on : T.off;
+    $("fixedstate").textContent = B.cardFixed ? T.on : T.off;
+    $("version").textContent = `Wiresay Practice ${B.version ?? ""}`;
+  }
+  const out = (text) => (($("out").hidden = !text), ($("out").textContent = text));
+  const TESTS = {
+    async burst() {
+      out("…");
+      const got = [];
+      await Promise.all(Array.from({ length: 10 }, async (_, i) => {
+        const id = Object.keys(ART)[i % 6], r = await send("GET", `${API}/products/${id}?lang=${L}&n=${i + 1}`);
+        got.push(`/products/${id}?n=${i + 1} · ${r.status || r.text} · ${r.ms} ms`);
+        out(got.join("\n"));
+      }));
+    },
+    async plain() {
+      out("…");
+      const r = await send("GET", PLAIN);
+      out(good(r) ? `${PLAIN}\n\n${r.text}` : why(r).join("\n"));
+    },
+    log() {
+      native("log", "w", "Something looks odd: cart total is negative");
+      native("log", "e", "Failed to parse response: Expected BEGIN_OBJECT but was STRING");
+      toast(T.logged);
+    },
+    crash: () => native("crash"),
+    long: () => native("longList"),
+    slow() {
+      native("set", "slow_start", (B.slowStart = !B.slowStart));
+      switches();
+    },
+    fixed() {
+      native("set", "card_fixed", (B.cardFixed = !B.cardFixed));
+      switches();
+    },
+  };
+
+  // ---------- Links and what a launch may ask for ----------
+  /** wiresay-practice://orders, wiresay-practice://product/5; the former phonescope-practice:// too */
+  window.link = (url) => {
+    const m = /^(?:wiresay|phonescope)-practice:\/\/([^/?#]*)\/?([^?#]*)/.exec(url);
+    if (!m) return;
+    track("deeplink_opened", { url }); // not in the tracking plan
+    if (m[1] === "orders") return orders();
+    if (m[1] === "product") {
+      const id = m[2].replace(/\D/g, "");
+      // bug left in on purpose: a link with no number in it does nothing, and says nothing
+      return id ? product(Number(id)) : undefined;
+    }
+    show("home");
+    state("homestate", "trouble", say("unknown", { url }), "", () => list());
+  };
+  /** The names of the launch's `action`, the same on Android and on an iPhone: handy for pictures and videos */
+  const ACTIONS = {
+    products: () => {},
+    search: () => (($("q").value = "lamp"), list()),
+    slow: () => (($("q").value = "lamp"), list()),
+    login: () => profile().then(() => token || login()),
+    checkout: () => ((cart = Object.keys(cart).length ? cart : { 481: 1 }), keep("cart", cart), show("cart"), recount().then(pay)),
+    error500: () => ((cart = { 481: 1 }), (promo = "WELCOME"), show("cart"), recount().then(pay).then(order)),
+    http: () => (show("tester"), TESTS.plain()),
+    image: () => {},
+    burst: () => (show("tester"), TESTS.burst()),
+    log: () => (show("tester"), TESTS.log()),
+    "card-leak": () => ((B.cardFixed = false), product(481)),
+    card: () => ((B.cardFixed = true), product(481)),
+    orders,
+    "gql-orders": profile,
+    "gql-profile": profile,
+    "gql-buy": () => product(481).then(buy),
+    live: () => native("live"),
+    "long-list": () => native("longList"),
+  };
+
+  // ---------- Start ----------
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.back !== undefined) return void window.back();
+    if (b.dataset.go) return void { cart: () => (show("cart"), recount()), profile, orders, tester: () => (show("tester"), switches(), out("")) }[b.dataset.go]();
+    if (b.dataset.do) return void TESTS[b.dataset.do]();
+    if (b.dataset.id) return void product(/^\d+$/.test(b.dataset.id) ? Number(b.dataset.id) : b.dataset.id);
+    if (b.dataset.less) return change(b.dataset.less, -1);
+    if (b.dataset.more) return change(b.dataset.more, 1);
+    if (b.id === "nocode") return (promo = ""), keep("promo", promo), recount();
+  });
+  document.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (e.target.id === "search") return document.activeElement?.blur(), list();
+    if (e.target.id === "code") return code();
+    if (e.target.id === "login") return login();
+  });
+  $("clear").addEventListener("click", () => (($("q").value = ""), list()));
+  $("add").addEventListener("click", add);
+  $("buy").addEventListener("click", buy);
+  $("checkout").addEventListener("click", pay);
+  $("order").addEventListener("click", order);
+  $("track").addEventListener("click", () => native("live"));
+  $("follow").addEventListener("click", () => native("live"));
+  $("shopagain").addEventListener("click", () => ((stack.length = 1), show("home", false)));
+  $("signout").addEventListener("click", () => ((token = ""), keep("token", token), profile()));
+
+  /** The phone says who it is: { lang, rtl, version, slowStart, cardFixed, fontScale, action, link } */
+  window.boot = (info) => {
+    B = info;
+    L = WORDS[B.lang] ? B.lang : "en";
+    T = WORDS[L];
+    document.documentElement.lang = B.lang;
+    document.documentElement.dir = B.rtl ? "rtl" : "ltr";
+    // An iPhone does not enlarge a page's letters by itself
+    if (B.fontScale && B.fontScale !== 1) document.documentElement.style.webkitTextSizeAdjust = `${Math.round(B.fontScale * 100)}%`;
+    document.querySelectorAll("[data-t]").forEach((e) => (e.textContent = T[e.dataset.t]));
+    document.querySelectorAll("[data-ph]").forEach((e) => (e.placeholder = T[e.dataset.ph]));
+    document.querySelectorAll("[data-name]").forEach((e) => (e.ariaLabel = T[e.dataset.name]));
+    show("home");
+    track("app_open");
+    // bug left in on purpose: the start counts the first screen twice
+    track("screen_view", { screen: "home" });
+    track("screen_view", { screen: "home" });
+    banner();
+    list();
+    if (B.link) window.link(B.link);
+    else if (B.action) (ACTIONS[B.action] ?? (() => native("log", "e", `Unknown action ${B.action}`)))();
+  };
+  /** Opened again with a link or an action while it was running */
+  window.again = (info) => (info.link ? window.link(info.link) : info.action && ACTIONS[info.action]?.());
+  native("ready");
+</script>
+</body>
+</html>
