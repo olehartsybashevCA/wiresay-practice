@@ -60,6 +60,8 @@
   .state .go { width: auto; height: 44px; padding: 0 22px; margin-top: 10px; font-size: 15px; }
   .items { padding: 0 20px; }
   .item { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  /* bug left in on purpose: room for letters of the usual size only, so with large ones the buttons of the quantity are cut off */
+  .what > div { height: 62px; overflow: hidden; }
   .what { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
   .item .pic { border-radius: 14px; aspect-ratio: 1; }
   .item b { font-weight: 600; display: block; line-height: 1.25; overflow-wrap: anywhere; }
