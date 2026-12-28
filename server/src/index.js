@@ -1,4 +1,5 @@
-// The GraphQL server of the Wiresay Practice apps: a small shop with orders, a profile and recommendations.
+// The server of the Wiresay Practice apps: a small shop with orders, a profile and recommendations.
+//   /api/v2/…       the shop as a REST API: see shop.js
 //   POST /graphql   {"query": "...", "variables": {...}, "operationName": "..."}, or a list of those
 //   GET  /graphql?query=...&variables=...
 //   WebSocket /live  an order followed live: see live.js
@@ -7,6 +8,7 @@
 
 import { buildSchema, GraphQLError, graphql } from "graphql";
 import { live } from "./live.js";
+import { CATALOG, shop } from "./shop.js";
 
 const MAX_BODY = 100_000;
 const MAX_BATCH = 10;
@@ -92,7 +94,9 @@ const root = {
   order: ({ id }) => ORDERS.find((o) => o.id === id) ?? null,
   recommendations: () => PRODUCTS,
   placeOrder: ({ input }) => {
-    const product = PRODUCTS.find((p) => p.id === input.productId);
+    // The shop's own goods can be bought too: the apps from 2.0 on name them by their number
+    const own = CATALOG.find((p) => String(p.id) === input.productId);
+    const product = PRODUCTS.find((p) => p.id === input.productId) ?? (own && { id: String(own.id), title: `Product ${own.id}`, price: own.price });
     if (!product) throw fail(`No product with id ${input.productId}`, "NOT_FOUND");
     if (input.quantity < 1 || input.quantity > 99) throw fail("quantity must be between 1 and 99", "BAD_USER_INPUT");
     if (input.promoCode && input.promoCode !== "WELCOME") throw fail("This promo code has expired", "PROMO_EXPIRED");
@@ -112,6 +116,7 @@ const root = {
 
 const HELP = `Wiresay Practice: the GraphQL server of the practice apps.
 
+GET /api/v2/products: the shop as a REST API
 POST /graphql with {"query": "{ orders { id title status } }"}
 WebSocket /live: say {"type": "hello", "order": "1042", "after": 0} and the order's updates follow
 
@@ -148,11 +153,14 @@ function parse(text) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname !== "/graphql" && url.pathname !== "/live") {
+    const ofShop = url.pathname.startsWith("/api/v2/");
+    if (url.pathname !== "/graphql" && url.pathname !== "/live" && !ofShop) {
       return new Response(HELP, { status: url.pathname === "/" ? 200 : 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
     const ip = request.headers.get("CF-Connecting-IP") || "";
     if (env?.LIMIT && ip && !(await env.LIMIT.limit({ key: ip })).success) return problem("Too many requests, wait a minute", 429);
+
+    if (ofShop) return shop(request, url);
 
     if (url.pathname === "/live") {
       if ((request.headers.get("Upgrade") || "").toLowerCase() !== "websocket") {
