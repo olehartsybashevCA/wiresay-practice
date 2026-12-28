@@ -82,6 +82,9 @@ public final class MainActivity extends Activity {
         // "Slow start": heavy work on the main thread before the first frame, for Wiresay's launch time
         if (prefs.getBoolean("slow_start", false)) SystemClock.sleep(1500);
 
+        // `--ez inspect true` at launch lets a computer on the cable look into the page (chrome://inspect): the script that
+        // takes the guide's pictures asks the page where its buttons are. Without it the page is closed to everyone
+        if (getIntent().getBooleanExtra("inspect", false)) WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
