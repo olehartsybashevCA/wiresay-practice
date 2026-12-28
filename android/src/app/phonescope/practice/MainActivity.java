@@ -158,6 +158,7 @@ public final class MainActivity extends Activity {
                 JSONObject info = asked(getIntent())
                         .put("lang", c.getLocales().get(0).getLanguage())
                         .put("rtl", c.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL)
+                        .put("platform", "android")
                         .put("version", VERSION)
                         .put("slowStart", prefs.getBoolean("slow_start", false))
                         .put("cardFixed", prefs.getBoolean("card_fixed", false));

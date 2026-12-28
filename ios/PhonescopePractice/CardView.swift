@@ -1,10 +1,10 @@
-import SwiftUI
+import Foundation
 
-/// A product card with a deliberate memory leak, for trying Wiresay's leak check.
+/// The photo of a product card, with a deliberate memory leak, for trying Wiresay's leak check.
 ///
-/// The classic mistake: the screen subscribes to an app-wide list of listeners and never unsubscribes.
-/// The list keeps the closed screen's data alive, and with it its 4 MB "photo", so every open-and-back
-/// adds 4 MB that never comes back. With "leak" off the screen unsubscribes when it closes, as it should.
+/// The classic mistake: an opened card joins an app-wide list of listeners and never leaves it. The list keeps
+/// its 4 MB "photo" alive after the card is closed, so every opened card adds 4 MB that never come back.
+/// The page opens a card with `leak` off when the tester's menu says the card frees its memory.
 final class CardData {
     /// App-wide "cart changed" listeners: lives as long as the app does
     static var cartListeners: [CardData] = []
@@ -21,35 +21,4 @@ final class CardData {
     }
 
     deinit { photo.deallocate() }
-}
-
-struct CardView: View {
-    let leak: Bool
-    @State private var data: CardData?
-    @State private var kept = 0
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(leak ? "Product card (leaks)" : "Product card (fixed)").font(.title2.bold())
-            Text(leak
-                 ? "This screen forgets to unsubscribe, so it stays in memory after you go back: +4 MB every time.\n\nScreens kept: \(kept)"
-                 : "This screen unsubscribes when closed, so its memory is freed after you go back.")
-                .foregroundStyle(.secondary)
-            Spacer()
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .onAppear {
-            let card = CardData()
-            CardData.cartListeners.append(card)
-            data = card
-            kept = CardData.cartListeners.count
-            log.info("Details opened, leak=\(leak), kept=\(kept)")
-        }
-        .onDisappear {
-            // The fix: forgetting this line is the leak
-            if !leak, let data { CardData.cartListeners.removeAll { $0 === data } }
-            data = nil
-        }
-    }
 }
