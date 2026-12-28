@@ -1,51 +1,36 @@
 # Wiresay Practice for iPhone
 
-A dummy app for testing Wiresay on iPhone: the twin of [`android/`](../android) for Android, with the same
-buttons. SwiftUI, iOS 17+, no dependencies. Data comes from dummyjson.com and httpbin.org, and from the app's
-own server: GraphQL and a WebSocket.
+A small shop for practicing with Wiresay on an iPhone: the twin of [`android/`](../android). Its screens are the same
+page, [`app/shop.html`](../app/shop.html), in a web view; `Phone` (ShopView.swift) is the iPhone around it. SwiftUI,
+iOS 17+, no dependencies. Everything it buys and sells comes from the app's own server, `practice.wiresay.com`.
 
 ```bash
 ios/build.sh                          # build, install and launch on the booted simulator
 TEAM=<team id> ios/build.sh --device  # the same on the iPhone on the cable
-ios/build.sh -- -action products      # launch and press a button right away
+ios/build.sh -- -action orders        # launch and do what a tap would
 ```
 
 For the iPhone, Xcode must know your Apple account (Xcode → Settings → Accounts) so it can sign the app with
 automatic signing. Or open `PhonescopePractice.xcodeproj`, pick your team under Signing & Capabilities and press Run.
 On the iPhone, Developer Mode must be on.
 
-The app sends its requests with URLSession, so Wiresay sees them through the Wi-Fi proxy once the certificate
-is trusted. Plain HTTP is allowed on purpose (App Transport Security is off). The log is written with `Logger`
-(subsystem `app.phonescope.practice`) and shows up in the Logs tab for the process **WiresayPractice**.
+The page sends no request itself: the app sends them with URLSession, so Wiresay sees them through the Wi-Fi proxy once
+the certificate is trusted. Plain HTTP is allowed on purpose (App Transport Security is off). The log is written with
+`Logger` (subsystem `app.phonescope.practice`) and shows up in the Logs tab for the process **WiresayPractice**.
 
-| Button | What it sends | What to check |
-| --- | --- | --- |
-| Products, Search | GET with a product list | "Empty response", "Long text", "Lots of data"; a stub with `"stock": 0` shows "Out of stock" |
-| Login | POST with a password, JWT in the response | Password and token are hidden |
-| Profile | GET with `Authorization: Bearer` | "Session expired": the login dialog opens again |
-| Checkout | POST with a card number, CVV, `api_key` | Masking |
-| HTTP (plain) | http without TLS, `session_id` in the URL | Visible without a certificate |
-| Image | PNG | Binary response |
-| Error 500, Slow 5s | An error and a 5 s delay | Error text, "Retry", indicator |
-| Burst ×10 | 10 parallel requests | The list does not get mixed up |
-| Log error, Crash | A warning and an error in the log, a crash | Logs tab, crash reports |
-| Card (leak) | A screen that is never freed: +4 MB on every open and back | "Memory leak check" says it looks like a leak |
-| Card (no leak) | The same screen, fixed: it unsubscribes when closed | "Memory leak check" says no leak |
-| Where am I | Location on a map, with the address and speed | A place or a route set on the Location tab |
-| GraphQL orders, profile, buy | POST to one GraphQL address | Errors inside a 200 answer, a partial response: see [GraphQL](../android/README.md#graphql) |
-| Live order | A WebSocket that stays open | The app connects again after a break, no update lost or shown twice: see [Live order](../android/README.md#live-order-a-websocket) |
+What each screen sends, what to check and every bug left in on purpose are in
+[`android/README.md`](../android/README.md): the shop, its tester's menu, My orders without a backend, GraphQL, the
+live order, analytics, deep links and the order notification are the same. The stubs file and the tracking plan are
+shared: `stubs/orders.json`, `stubs/graphql.json` and `analytics/tracking-plan.csv`.
 
-With no network, on a timeout and on a certificate error, the app shows a clear message and a "Retry" button.
+What differs on an iPhone:
 
-`-action` takes `products`, `search`, `login`, `checkout`, `http`, `image`, `error500`, `slow`, `burst`, `log`,
-`card-leak`, `card`, `location`, `gql-orders`, `gql-profile`, `gql-buy` or `live`: handy for recording videos.
+- The tester's menu has **Where am I**: the phone's location on a map, with the address and the speed, to check a place
+  or a route set on Wiresay's Location tab. It has no long catalogue and no slow start.
+- **Track the order** and **Where am I** are native screens that open over the shop.
+- The page's letters follow the phone's text size because the app tells the page how large they are.
+- Wiresay switches the app's language on an iPhone; dark mode, font size, deep links and notifications work in the
+  simulator.
 
-## The same extras as on Android
-
-My orders (a screen without a backend, for stubs), the GraphQL buttons with their bugs, the live order over a WebSocket with its five bugs, Mixpanel analytics with bugs to find against a tracking plan,
-Russian and German translations, deep links (`wiresay-practice://orders`, `wiresay-practice://product/5`; the former `phonescope-practice://` too),
-an order notification, and the dark mode and large font bugs work the same way as in the Android app: see
-[`android/README.md`](../android/README.md). The stubs file and the tracking plan are shared:
-`stubs/orders.json`, `stubs/graphql.json` and `analytics/tracking-plan.csv`. `-action orders` opens the orders at
-launch. On an iPhone, Wiresay switches the app's language; dark mode, font size, deep links and notifications
-work in the simulator.
+`-action` takes `products`, `search`, `slow`, `login`, `checkout`, `error500`, `http`, `burst`, `log`, `card-leak`,
+`card`, `orders`, `gql-orders`, `gql-profile`, `gql-buy`, `live` or `location`: handy for recording videos.

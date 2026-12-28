@@ -4,7 +4,7 @@ screen_view,screen,A screen is shown (once per screen)
 product_list_viewed,count,Products loaded
 search,query,Search results shown
 login,method,Logged in
-add_to_cart,"product_id, price, currency",A product is tapped in the list
-purchase,"order_id, revenue, currency",Checkout succeeded
+add_to_cart,"product_id, price, currency",A product is added to the cart
+purchase,"order_id, revenue, currency",An order is paid
 orders_viewed,count,My orders loaded
 share_product,product_id,A product is shared (not built yet)
