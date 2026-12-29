@@ -34,6 +34,12 @@ server gives an order without a sign-in and anybody's order by its number, sends
 profile, shows lines of its own code when an order with a promo code breaks, and takes a token in an address. The
 profile sends the user's address to analytics, and the plain `http://` check sends a key along.
 
+The iPhone app has the same ones where an iPhone has such a thing (from 2.1): the token as plain text in the app's
+settings and in `Documents/session.json`, which Files and a cable can read; the token in the log; the same key in the
+app's bundle; a line that asks for the contacts; the same pinned server. What an iPhone has no match for: a build
+from TestFlight cannot be debugged, and a screenshot cannot be forbidden, so the password's screen is covered in the
+list of open apps instead. Wiresay's build check reads Android builds only: on an iPhone these are for a look by hand.
+
 **Do not install 2.1 beside real data.** It is a practice build with these holes left open on purpose.
 
 MIT license: use it in your courses and materials freely, see [`LICENSE`](LICENSE).

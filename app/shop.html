@@ -698,7 +698,8 @@
   $("follow").addEventListener("click", () => native("live"));
   $("shopagain").addEventListener("click", () => ((stack.length = 1), show("home", false), list()));
   // The password is typed behind a screen that cannot be photographed; the card's number, a bug left in on purpose, is not
-  if (window.phone?.secure) for (const [name, on] of [["focus", true], ["blur", false]]) $("pass").addEventListener(name, () => window.phone.secure(on));
+  // (on an iPhone a screenshot cannot be forbidden: there the screen is covered in the list of open apps)
+  if (window.phone?.secure || window.webkit?.messageHandlers?.phone) for (const [name, on] of [["focus", true], ["blur", false]]) $("pass").addEventListener(name, () => native("secure", on));
   $("signout").addEventListener("click", () => ((token = ""), keep("token", token), profile()));
 
   /** The phone says who it is: { lang, rtl, version, slowStart, cardFixed, fontScale, action, link } */

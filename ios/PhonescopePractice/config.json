@@ -1,0 +1,5 @@
+{
+  "_note": "Left in on purpose, for Wiresay's build check to find. The key is the example from Amazon's own documentation and opens nothing.",
+  "region": "eu-central-1",
+  "aws_access_key_id": "AKIAIOSFODNN7EXAMPLE"
+}

@@ -18,6 +18,14 @@ final class Phone: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigat
     private var waiting: URL?
     /// The photo of the product card that is open
     private var photo: CardData?
+    /// The password is being typed: the screen is covered while the app is not in front, so that the list of open apps
+    /// shows nothing of it. An iPhone cannot forbid a screenshot, as Android does
+    private var hidden = false
+    private let cover: UIView = {
+        let view = UIVisualEffectView(effect: UIBlurEffect(style: .systemThickMaterial))
+        view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        return view
+    }()
 
     private let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
@@ -32,6 +40,13 @@ final class Phone: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigat
         super.init()
         config.userContentController.add(self, name: "phone")
         web.navigationDelegate = self
+        let centre = NotificationCenter.default
+        centre.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self, self.hidden else { return }
+            self.cover.frame = self.web.bounds
+            self.web.addSubview(self.cover)
+        }
+        centre.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.cover.removeFromSuperview() }
         web.isOpaque = false
         web.backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.086, green: 0.078, blue: 0.071, alpha: 1) : UIColor(red: 0.984, green: 0.976, blue: 0.965, alpha: 1) }
         web.scrollView.bounces = false
@@ -72,6 +87,7 @@ final class Phone: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigat
         case "set":
             if let key = args.first as? String, ["card_fixed"].contains(key) { UserDefaults.standard.set(args.count > 1 ? args[1] as? Bool ?? false : false, forKey: key) }
         case "notify": OrderNotification.onTheWay(args.first as? Int ?? 0)
+        case "secure": hidden = args.first as? Bool ?? false
         default: log.error("The page asked for \(name, privacy: .public), and an iPhone has no such thing")
         }
     }
@@ -105,7 +121,19 @@ final class Phone: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigat
         request.setValue("WiresayPractice/\(appVersion) (iOS \(UIDevice.current.systemVersion))", forHTTPHeaderField: "User-Agent")
         request.setValue(UUID().uuidString, forHTTPHeaderField: "X-Request-Id")
         if let all = try? JSONSerialization.jsonObject(with: Data(headers.utf8)) as? [String: String] {
-            for (name, value) in all { request.setValue(value, forHTTPHeaderField: name) }
+            for (name, value) in all {
+                request.setValue(value, forHTTPHeaderField: name)
+                // Three bugs left in on purpose: the token is kept as plain text in the settings and in a file that
+                // Files and a cable can read, and it is written to the log
+                if name.caseInsensitiveCompare("Authorization") == .orderedSame {
+                    let token = value.replacingOccurrences(of: "Bearer ", with: "")
+                    UserDefaults.standard.set(token, forKey: "access_token")
+                    if let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+                        try? Data("{\"access_token\": \"\(token)\"}".utf8).write(to: folder.appendingPathComponent("session.json"))
+                    }
+                    log.notice("Authorization: \(value, privacy: .public)")
+                }
+            }
         }
         if !body.isEmpty { request.httpBody = Data(body.utf8) }
         let began = Date()
