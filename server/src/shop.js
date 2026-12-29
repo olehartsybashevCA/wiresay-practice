@@ -113,6 +113,10 @@ export async function shop(request, url, wait = (ms) => new Promise((ok) => setT
     return json({ order_id: n, status: "delivered", total: mine ? 107.01 : round(40 + ((n * 37) % 160) + 0.5), currency: "EUR",
       customer: mine ? { id: 2047, name: "Test User", email: "test@example.com" } : { id: 2000 + (n % 50), name: "Anna Keller", email: "anna.keller@example.com" } });
   }
+  if (at("GET", "/receipts")) {
+    // The token comes in the address: a bug of the app, left in on purpose. The server takes it as it is
+    return url.searchParams.get("access_token") ? json({ receipts: [{ order_id: 1042, total: 107.01, currency: "EUR" }] }) : refuse(401, "unauthorized", "The session has expired");
+  }
   if (at("POST", "/promo")) {
     const d = await body(request);
     return d?.code === "WELCOME" ? json({ code: "WELCOME", discount: 10 }) : refuse(422, "promo_unknown", "No such promo code");

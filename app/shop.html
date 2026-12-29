@@ -503,6 +503,8 @@
     $("lastorder").textContent = "";
     const r = await send("GET", `${API}/orders/1042`, null, { auth: true });
     if (good(r) && r.data?.order_id) $("lastorder").textContent = `#${r.data.order_id} · ${r.data.total} ${r.data.currency}`;
+    // Left in on purpose: the token rides in the address, where every server on the way writes it down
+    void send("GET", `${API}/receipts?access_token=${encodeURIComponent(token)}`);
   }
   async function login() {
     state("mestate", "busy");
@@ -609,7 +611,8 @@
     },
     async plain() {
       out("…");
-      const r = await send("GET", PLAIN);
+      // Left in on purpose: a key goes with a request that nothing protects
+      const r = await send("GET", PLAIN, null, { headers: { "X-Api-Key": "practice-demo-key-4821" } });
       out(good(r) ? `${PLAIN}\n\n${r.text}` : why(r).join("\n"));
     },
     log() {
@@ -694,6 +697,8 @@
   $("track").addEventListener("click", () => native("live"));
   $("follow").addEventListener("click", () => native("live"));
   $("shopagain").addEventListener("click", () => ((stack.length = 1), show("home", false), list()));
+  // The password is typed behind a screen that cannot be photographed; the card's number, a bug left in on purpose, is not
+  if (window.phone?.secure) for (const [name, on] of [["focus", true], ["blur", false]]) $("pass").addEventListener(name, () => window.phone.secure(on));
   $("signout").addEventListener("click", () => ((token = ""), keep("token", token), profile()));
 
   /** The phone says who it is: { lang, rtl, version, slowStart, cardFixed, fontScale, action, link } */

@@ -97,3 +97,9 @@ test("bugs for the access checks: an order without a sign-in, anybody's order, a
   assert.equal(broken.status, 500);
   assert.match((await broken.json()).stack, /node_modules\/shop-core\/lib\/promo\.js:41:27/);
 });
+
+test("receipts are given for a token in the address, the bug of the app that Wiresay marks", async () => {
+  const get = (path) => shop(new Request(`https://x${path}`), new URL(`https://x${path}`));
+  assert.equal((await get("/api/v2/receipts")).status, 401);
+  assert.equal((await (await get("/api/v2/receipts?access_token=abc")).json()).receipts[0].order_id, 1042);
+});

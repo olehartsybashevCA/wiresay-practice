@@ -26,4 +26,14 @@ Some of the bugs to find: an order that breaks the server when it carries a prom
 a missing parameter and a duplicate; names that disappear in dark mode; buttons cut off by a large font; a label left
 untranslated; an order status the app doesn't know; GraphQL errors the app never reads; a live connection that breaks and the app never notices. The READMEs list all of them, so read them after you have looked.
 
+For Wiresay's build check and access checks (Android, from 2.1): the build can be debugged, keeps its token as plain
+text in `shared_prefs/auth.xml` and writes it to the log, opens the long list to other apps, asks for the contacts it
+never reads and carries a key of another service in `assets/config.json` (the example from Amazon's documentation: it
+opens nothing). The password is typed behind a screen that cannot be photographed; the card's number is not. The
+server gives an order without a sign-in and anybody's order by its number, sends the hash of a password with the
+profile, shows lines of its own code when an order with a promo code breaks, and takes a token in an address. The
+profile sends the user's address to analytics, and the plain `http://` check sends a key along.
+
+**Do not install 2.1 beside real data.** It is a practice build with these holes left open on purpose.
+
 MIT license: use it in your courses and materials freely, see [`LICENSE`](LICENSE).

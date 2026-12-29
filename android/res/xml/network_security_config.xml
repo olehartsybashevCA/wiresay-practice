@@ -7,4 +7,12 @@
             <certificates src="user" />
         </trust-anchors>
     </base-config>
+    <!-- A server of the shop that no screen calls: Wiresay's build check names it as one whose requests would not show -->
+    <domain-config>
+        <domain includeSubdomains="false">pay.practice.wiresay.com</domain>
+        <pin-set>
+            <pin digest="SHA-256">BJW1glCd3o2aw5z27PA4WeKXdOGs6nJEOmdeNtAgf9s=</pin>
+            <pin digest="SHA-256">ONxdKiQEmlRfdcMddx2zBuII5nhcYbGbDBSWlSUksSw=</pin>
+        </pin-set>
+    </domain-config>
 </network-security-config>

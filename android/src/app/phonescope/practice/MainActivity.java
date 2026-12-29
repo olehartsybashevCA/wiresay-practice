@@ -283,6 +283,15 @@ public final class MainActivity extends Activity {
     }
 
     /** A switch of the tester's menu: slow_start, card_fixed */
+    /** A screen with the password on it does not get into screenshots, recordings or the list of recent apps */
+    @JavascriptInterface
+    public void secure(boolean on) {
+        ui.post(() -> {
+            if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+            else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        });
+    }
+
     @JavascriptInterface
     public void set(String key, boolean on) {
         if (key.equals("slow_start") || key.equals("card_fixed")) prefs.edit().putBoolean(key, on).apply();
