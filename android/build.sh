@@ -13,9 +13,10 @@ rm -rf "$out" && mkdir -p "$out/classes"
 
 "$tools/aapt2" compile --dir res -o "$out/res.zip"
 # The shop's page is the same on an iPhone: it lives in ../app and goes into the APK's assets
-mkdir -p "$out/assets" && cp ../app/shop.html "$out/assets/"
+# config.json holds a key of another service, left in on purpose for Wiresay's build check to find
+mkdir -p "$out/assets" && cp ../app/shop.html assets/config.json "$out/assets/"
 "$tools/aapt2" link -I "$platform/android.jar" --manifest AndroidManifest.xml -A "$out/assets" \
-  --min-sdk-version 24 --target-sdk-version "$api" --version-code 5 --version-name 2.0 \
+  --min-sdk-version 24 --target-sdk-version "$api" --version-code 6 --version-name 2.1 --debug-mode \
   -o "$out/unsigned.apk" "$out/res.zip"
 javac -nowarn --release 11 -cp "$platform/android.jar" -d "$out/classes" $(find src -name '*.java')
 "$tools/d8" --release --min-api 24 --lib "$platform/android.jar" --output "$out" $(find "$out/classes" -name '*.class')

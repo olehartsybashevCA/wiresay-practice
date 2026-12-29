@@ -30,7 +30,11 @@ export const CATALOG = [
   { id: 563, price: 75.0, stock: 3, rating: 4.4 },
   { id: 570, price: 64.0, stock: 9, rating: 4.3 },
 ];
-const BROKEN = { error: "internal_error", message: "Could not create the order", trace_id: "8f14e45f-ceea-4e67-a0b1-2c5d9f3a7b10" };
+// The bug left in on purpose says too much as well: lines of the server's own code
+const BROKEN = {
+  error: "internal_error", message: "Could not create the order", trace_id: "8f14e45f-ceea-4e67-a0b1-2c5d9f3a7b10",
+  stack: "TypeError: Cannot read properties of undefined (reading 'discount')\n    at applyPromo (/srv/shop/node_modules/shop-core/lib/promo.js:41:27)\n    at placeOrder (/srv/shop/src/orders.js:88:17)",
+};
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data, null, 2), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
@@ -97,7 +101,17 @@ export async function shop(request, url, wait = (ms) => new Promise((ok) => setT
   }
   if (at("GET", "/me")) {
     if (!signedIn(request)) return refuse(401, "unauthorized", "The session has expired");
-    return json({ id: 2047, name: "Test User", email: "test@example.com", orders: 3 });
+    // Left in on purpose: the app has no use for the hash of its user's password
+    return json({ id: 2047, name: "Test User", email: "test@example.com", orders: 3, password_hash: "$2b$12$Kix0vQeWnUu0yT7pB1mZ9eVQ3r8sJd5fGhLkPqXc2aN6oWt4RyZuS" });
+  }
+  // Two bugs left in on purpose: an order is given without a sign-in, and anybody's order by its number
+  const order = method === "GET" && /^\/orders\/(\d{1,9})$/.exec(path);
+  if (order) {
+    const n = Number(order[1]);
+    if (n < 1000 || n > 1099) return refuse(404, "not_found", `No order with number ${n}`);
+    const mine = n === 1042;
+    return json({ order_id: n, status: "delivered", total: mine ? 107.01 : round(40 + ((n * 37) % 160) + 0.5), currency: "EUR",
+      customer: mine ? { id: 2047, name: "Test User", email: "test@example.com" } : { id: 2000 + (n % 50), name: "Anna Keller", email: "anna.keller@example.com" } });
   }
   if (at("POST", "/promo")) {
     const d = await body(request);

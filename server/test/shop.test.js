@@ -80,3 +80,20 @@ test("the shop's goods can be bought over GraphQL by their number, the old ones 
   const [, old] = await ask("/graphql", { query: place, variables: { input: { productId: "p-2", quantity: 1 } } });
   assert.equal(old.data.placeOrder.order.total, 9.99);
 });
+
+test("bugs for the access checks: an order without a sign-in, anybody's order, a password's hash, the server's own lines", async () => {
+  const get = async (path, headers = {}) => shop(new Request(`https://x${path}`, { headers }), new URL(`https://x${path}`));
+  const mine = await (await get("/api/v2/orders/1042")).json();
+  assert.equal(mine.customer.id, 2047);
+  const next = await get("/api/v2/orders/1043");
+  assert.equal(next.status, 200);
+  assert.notEqual((await next.json()).customer.id, 2047);
+  assert.equal((await get("/api/v2/orders/42")).status, 404);
+  const login = await shop(new Request("https://x/api/v2/auth/login", { method: "POST", body: JSON.stringify({ login: "tester", password: "practice-2026" }) }), new URL("https://x/api/v2/auth/login"));
+  const { token } = await login.json();
+  assert.match((await (await get("/api/v2/me", { Authorization: `Bearer ${token}` })).json()).password_hash, /^\$2b\$/);
+  const order = { items: [{ product_id: 481, quantity: 1 }], promo: "WELCOME", payment: { card: "4111 1111 1111 1111" } };
+  const broken = await shop(new Request("https://x/api/v2/orders", { method: "POST", body: JSON.stringify(order) }), new URL("https://x/api/v2/orders"));
+  assert.equal(broken.status, 500);
+  assert.match((await broken.json()).stack, /node_modules\/shop-core\/lib\/promo\.js:41:27/);
+});

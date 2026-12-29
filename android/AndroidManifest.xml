@@ -29,9 +29,10 @@
                 <data android:scheme="phonescope-practice" />
             </intent-filter>
         </activity>
+        <!-- Left in on purpose: open to every app on the phone, with no permission asked -->
         <activity
             android:name=".LongListActivity"
-            android:exported="false" />
+            android:exported="true" />
         <activity
             android:name=".LiveActivity"
             android:exported="false" />

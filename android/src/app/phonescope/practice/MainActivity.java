@@ -54,7 +54,7 @@ import org.json.JSONObject;
  */
 public final class MainActivity extends Activity {
     private static final String TAG = "WiresayPractice";
-    private static final String VERSION = "2.0";
+    private static final String VERSION = "2.1";
     private static final int TIMEOUT_MS = 15_000;
     private static final String MIXPANEL = "https://api.mixpanel.com/track";
     private static final String NOTIFY_CHANNEL = "orders";
@@ -191,6 +191,11 @@ public final class MainActivity extends Activity {
                 for (Iterator<String> names = all.keys(); names.hasNext(); ) {
                     String name = names.next();
                     c.setRequestProperty(name, all.getString(name));
+                    // Two bugs left in on purpose: the token is kept as plain text and written to the log
+                    if (name.equalsIgnoreCase("Authorization")) {
+                        getSharedPreferences("auth", MODE_PRIVATE).edit().putString("access_token", all.getString(name).replace("Bearer ", "")).apply();
+                        Log.d(TAG, "Authorization: " + all.getString(name));
+                    }
                 }
                 if (!body.isEmpty()) {
                     c.setDoOutput(true);
