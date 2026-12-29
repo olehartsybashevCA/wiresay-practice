@@ -53,14 +53,8 @@
 	<!-- Only standard HTTPS: no export compliance questions for each build -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<!-- Left in on purpose: a shop has no use for the contacts, and never asks to read them -->
-	<key>NSContactsUsageDescription</key>
-	<string>The shop does not use your contacts. This line is a bug left in on purpose.</string>
-	<!-- Left in on purpose: the app's Documents folder, with the session in it, is open in Files and over a cable -->
-	<key>UIFileSharingEnabled</key>
-	<true/>
-	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<true/>
+	<!-- Two more bugs are left out of this file, because Apple does not let them into TestFlight: a line that asks for the
+	     contacts, and the Documents folder opened to Files and a cable. file.sh puts them into the build for checks -->
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Shows where the phone thinks it is, to check a location set in Wiresay.</string>
 </dict>
